@@ -2,7 +2,7 @@
   "name": "pazar-listesi-oyunu",
   "version": "1.0.0",
   "scripts": {
-    "build": "mkdir -p www && cp index.html www/index.html"
+    "build": "mkdir -p www && ([ -f index.html ] && cp index.html www/index.html || [ -f www/index.html ])"
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
