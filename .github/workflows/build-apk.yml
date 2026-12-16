@@ -1,25 +1,52 @@
-name: Android APK Olustur
+name: Build Android APK
+
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Depoyu Klonla
+        uses: actions/checkout@v4
+
+      - name: Node.js Kur
+        uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - uses: actions/setup-java@v4
+          node-version: '20'
+
+      - name: Java 17 Kur
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
-      - run: |
+          java-version: '17'
+
+      - name: Bagimliliklari Yukle ve Web Dosyasini Hazirla
+        run: |
           npm install
-          npx cap add android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+          npm run build
+
+      - name: Android Platformunu Ekle ve Senkronize Et
+        run: |
+          [ -d android ] || npx cap add android
+          npx cap sync android
+
+      - name: Titresim Iznini Ekle
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          grep -q "android.permission.VIBRATE" $MANIFEST || sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.VIBRATE" \/>/' $MANIFEST
+
+      - name: Debug APK Derle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: APK Dosyasini Artifact Olarak Yukle
+        uses: actions/upload-artifact@v4
         with:
-          name: ZihinEgzersizi-APK
+          name: Zihin-Egzersizi-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
