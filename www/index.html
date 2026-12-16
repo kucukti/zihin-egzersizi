@@ -90,23 +90,101 @@
         }
         #instruction-box {
             text-align: center;
-            font-size: 20px;
+            font-size: 19px;
             font-weight: 700;
-            margin: 12px 0;
-            min-height: 52px;
+            margin: 12px auto;
+            min-height: 54px;
+            max-width: 480px;
+            width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
             color: var(--accent);
-            line-height: 1.35;
-            padding: 0 6px;
+            line-height: 1.4;
+            padding: 4px 8px;
+        }
+        #instruction-text {
+            display: block;
+            width: 100%;
+            word-spacing: normal;
+        }
+        #sequence-chain {
+            display: none;
+            max-width: 480px;
+            width: 100%;
+            margin: 0 auto 12px auto;
+            background: #0F172A;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 8px 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .seq-step {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 9px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            background: var(--card-bg);
+            border: 1.5px solid #475569;
+            color: var(--text-muted);
+        }
+        .seq-step.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(251, 191, 36, 0.14);
+        }
+        .seq-step.done {
+            border-color: #4ADE80;
+            background: rgba(21, 128, 61, 0.35);
+            color: #F8FAFC;
+        }
+        .seq-arrow {
+            color: #64748B;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .seq-flash-showcase {
+            grid-column: 1 / -1;
+            background: var(--card-bg);
+            border: 3px solid var(--accent-purple);
+            border-radius: 22px;
+            padding: 28px 16px;
+            text-align: center;
+            animation: fadeIn 0.2s ease;
+        }
+        .seq-flash-step-tag {
+            display: inline-block;
+            background: rgba(192, 132, 252, 0.2);
+            color: var(--accent-purple);
+            border: 1px solid var(--accent-purple);
+            border-radius: 12px;
+            padding: 4px 12px;
+            font-size: 14px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+        .seq-flash-emoji {
+            font-size: 64px;
+            line-height: 1.1;
+            margin-bottom: 8px;
+        }
+        .seq-flash-name {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
         }
         .countdown-box {
             grid-column: 1 / -1;
             background: var(--card-bg);
             border: 2px solid var(--accent);
             border-radius: 22px;
-            padding: 28px 18px;
+            padding: 26px 18px;
             text-align: center;
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
             animation: fadeIn 0.2s ease;
@@ -127,12 +205,12 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 84px;
-            height: 84px;
+            width: 82px;
+            height: 82px;
             border-radius: 50%;
             background: rgba(251, 191, 36, 0.15);
             border: 3px solid var(--accent);
-            font-size: 46px;
+            font-size: 44px;
             font-weight: 900;
             color: var(--accent);
             animation: pulsePop 0.9s ease infinite;
@@ -325,6 +403,15 @@
             background-color: var(--card-correct);
             border-color: #4ADE80;
         }
+        .item-card.hint-pulse {
+            border-color: var(--accent);
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
+            animation: hintGlow 1s ease-in-out infinite;
+        }
+        @keyframes hintGlow {
+            0%, 100% { border-color: var(--accent); transform: scale(1); }
+            50% { border-color: #FDE68A; transform: scale(1.03); }
+        }
         .item-card.wrong-shake, .spatial-cell.wrong-shake {
             background-color: var(--card-wrong);
             border-color: #FBBF24;
@@ -421,7 +508,11 @@
         <div id="rule-badge"></div>
     </header>
 
-    <div id="instruction-box">Başlamak için aşağıdaki düğmeye basın</div>
+    <div id="instruction-box">
+        <span id="instruction-text">Başlamak için aşağıdaki düğmeye basın</span>
+    </div>
+
+    <div id="sequence-chain"></div>
 
     <div id="game-grid"></div>
 
@@ -676,17 +767,22 @@
 
         let currentMode = 'pazar';
         const gridEl = document.getElementById('game-grid');
+        const seqChainEl = document.getElementById('sequence-chain');
         const speedWrapper = document.getElementById('speed-wrapper');
         const spatialWrapper = document.getElementById('spatial-wrapper');
         const spatialGridEl = document.getElementById('spatial-grid');
         const spatialBannerEl = document.getElementById('spatial-target-banner');
-        const instrEl = document.getElementById('instruction-box');
+        const instrTextEl = document.getElementById('instruction-text');
         const ruleBadgeEl = document.getElementById('rule-badge');
         const mainBtn = document.getElementById('main-btn');
 
         let activeTimeout = null;
         let activeInterval = null;
         let roundToken = 0;
+
+        function setInstruction(html) {
+            instrTextEl.innerHTML = html;
+        }
 
         function clearTimers() {
             if (activeTimeout) {
@@ -702,11 +798,26 @@
 
         updateHeaderUI();
 
-        function triggerHaptic(type = 'tap') {
-            if (!navigator.vibrate) return;
-            if (type === 'tap') navigator.vibrate(20);
-            else if (type === 'error') navigator.vibrate([40, 70, 40]);
-            else if (type === 'success') navigator.vibrate(50);
+        async function triggerHaptic(type = 'tap') {
+            try {
+                const capHaptics = window.Capacitor?.Plugins?.Haptics;
+                if (capHaptics) {
+                    if (type === 'tap') {
+                        await capHaptics.impact({ style: 'LIGHT' });
+                    } else if (type === 'error') {
+                        await capHaptics.notification({ type: 'ERROR' });
+                    } else if (type === 'success') {
+                        await capHaptics.notification({ type: 'SUCCESS' });
+                    }
+                    return;
+                }
+            } catch (e) {}
+
+            if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                if (type === 'tap') navigator.vibrate(35);
+                else if (type === 'error') navigator.vibrate([60, 70, 60]);
+                else if (type === 'success') navigator.vibrate([45, 50, 80]);
+            }
         }
 
         function runPreCountdown(containerEl, token, { title, desc, seconds = 3, onComplete }) {
@@ -753,6 +864,8 @@
 
             gridEl.style.display = mode === 'pazar' ? 'grid' : 'none';
             gridEl.innerHTML = '';
+            seqChainEl.style.display = 'none';
+            seqChainEl.innerHTML = '';
             speedWrapper.style.display = mode === 'speed' ? 'block' : 'none';
             document.getElementById('speed-arena').style.display = mode === 'speed' ? 'block' : 'none';
             document.getElementById('speed-choices').style.display = 'none';
@@ -766,13 +879,13 @@
             mainBtn.style.display = 'block';
             
             if (mode === 'pazar') {
-                instrEl.innerHTML = 'Gösterilen nesneleri aklınızda tutun ve seçin';
+                setInstruction('Gösterilen nesneleri aklınızda tutun ve seçin');
             } else if (mode === 'speed') {
                 resetSpeedArena();
-                instrEl.innerHTML = 'Ortadaki işarete ve yanıp sönen noktaya odaklanın';
+                setInstruction('Ortadaki işarete ve yanıp sönen noktaya odaklanın');
             } else {
                 const sp = getSpatialParams();
-                instrEl.innerHTML = `<strong>${sp.itemCount}</strong> nesnenin hangi karede durduğunu ezberleyin`;
+                setInstruction(`<strong>${sp.itemCount}</strong> nesnenin hangi karede durduğunu ezberleyin`);
             }
 
             updateHeaderUI();
@@ -795,6 +908,7 @@
         let chosenCards = [];
         let isPazarInput = false;
         let pazarHadMistake = false;
+        let stepMistakeCount = 0;
         let roundStartTime = 0;
         let currentRuleType = 'normal';
 
@@ -810,8 +924,9 @@
                 ruleType = 'forward';
             }
 
+            const useSequentialFlash = (ruleType !== 'normal' && level >= 5);
             const useSemanticDistractors = level >= 3;
-            return { targetCount, gridCount, memorizationMs, ruleType, useSemanticDistractors };
+            return { targetCount, gridCount, memorizationMs, ruleType, useSequentialFlash, useSemanticDistractors };
         }
 
         function pickFreshTargets(count) {
@@ -843,6 +958,89 @@
             return pool.sort(() => Math.random() - 0.5).slice(0, neededCount);
         }
 
+        function updateSequenceChainUI() {
+            const isOrdered = (currentRuleType === 'forward' || currentRuleType === 'reverse');
+            if (!isOrdered || !isPazarInput) {
+                seqChainEl.style.display = 'none';
+                return;
+            }
+
+            seqChainEl.style.display = 'flex';
+            seqChainEl.innerHTML = expectedOrderItems.map((expItem, idx) => {
+                const isDone = idx < foundItems.length;
+                const isActive = idx === foundItems.length;
+                const cls = isDone ? 'seq-step done' : (isActive ? 'seq-step active' : 'seq-step');
+                const content = isDone ? `${idx + 1}. ${expItem.emoji}` : `${idx + 1}. ?`;
+                const arrow = idx < expectedOrderItems.length - 1 ? `<span class="seq-arrow">➔</span>` : '';
+                return `<span class="${cls}">${content}</span>${arrow}`;
+            }).join('');
+        }
+
+        function showBoardForSelection(params, token) {
+            if (currentMode !== 'pazar' || token !== roundToken) return;
+            gridEl.innerHTML = '';
+            stepMistakeCount = 0;
+
+            expectedOrderItems = currentRuleType === 'reverse'
+                ? [...targetItems].reverse()
+                : [...targetItems];
+
+            const distractors = pickDistractors(targetItems, params.gridCount - params.targetCount, params.useSemanticDistractors);
+            const boardItems = [...targetItems, ...distractors].sort(() => Math.random() - 0.5);
+
+            if (currentRuleType === 'reverse') {
+                setInstruction(`Gördüklerinizi <strong>SONDAN BAŞA</strong> seçin (0/${targetItems.length})`);
+            } else if (currentRuleType === 'forward') {
+                setInstruction(`Gördüklerinizi <strong>BAŞTAN SONA</strong> seçin (0/${targetItems.length})`);
+            } else {
+                setInstruction(`Az önce gördüğünüz <strong>${targetItems.length}</strong> nesneyi seçin`);
+            }
+
+            boardItems.forEach(item => {
+                const card = createCardElement(item);
+                card.onclick = () => handlePazarClick(item, card);
+                gridEl.appendChild(card);
+            });
+            isPazarInput = true;
+            roundStartTime = Date.now();
+            updateSequenceChainUI();
+        }
+
+        function presentSequentialFlash(items, params, token) {
+            let idx = 0;
+            const perItemMs = Math.max(1150, Math.round((params.memorizationMs + 900) / items.length));
+
+            const showNext = () => {
+                if (currentMode !== 'pazar' || token !== roundToken) return;
+                if (idx >= items.length) {
+                    showBoardForSelection(params, token);
+                    return;
+                }
+                const item = items[idx];
+                triggerHaptic('tap');
+                setInstruction(
+                    currentRuleType === 'reverse'
+                        ? `Sırayı aklınızda tutun (Sondan başa sorulacak):`
+                        : `Sırayı aklınızda tutun (Baştan sona sorulacak):`
+                );
+                gridEl.innerHTML = `
+                    <div class="seq-flash-showcase">
+                        <div class="seq-flash-step-tag">${idx + 1} / ${items.length}. Nesne</div>
+                        <div class="seq-flash-emoji">${item.emoji}</div>
+                        <div class="seq-flash-name">${item.name}</div>
+                    </div>
+                `;
+                idx++;
+                activeTimeout = setTimeout(() => {
+                    if (currentMode !== 'pazar' || token !== roundToken) return;
+                    gridEl.innerHTML = '';
+                    activeTimeout = setTimeout(showNext, 220);
+                }, perItemMs);
+            };
+
+            showNext();
+        }
+
         function startPazarRound() {
             clearTimers();
             const token = roundToken;
@@ -850,7 +1048,9 @@
             foundItems = [];
             chosenCards = [];
             pazarHadMistake = false;
+            stepMistakeCount = 0;
             mainBtn.style.display = 'none';
+            seqChainEl.style.display = 'none';
             gridEl.innerHTML = '';
 
             const params = getDifficultyParams(state.level);
@@ -867,17 +1067,21 @@
                 ruleBadgeEl.innerText = '🔄 TERS SIRA: Sondan Başa Seçilecek';
                 ruleBadgeEl.style.display = 'block';
                 cdTitle = '🔄 Ters Sıra Görevi';
-                cdDesc = `Birazdan <strong>${params.targetCount} nesne</strong> sırasıyla gösterilecek. Gördüklerinizi <strong>SONDAN BAŞA</strong> seçmeye hazırlanın!`;
+                cdDesc = params.useSequentialFlash
+                    ? `Birazdan <strong>${params.targetCount} nesne</strong> ekranda <strong>TEKER TEKER</strong> gösterilecek. Gördüklerinizi <strong>SONDAN BAŞA</strong> seçmeye hazırlanın!`
+                    : `Birazdan <strong>${params.targetCount} nesne</strong> sırasıyla gösterilecek. Gördüklerinizi <strong>SONDAN BAŞA</strong> seçmeye hazırlanın!`;
             } else if (currentRuleType === 'forward') {
                 ruleBadgeEl.innerText = '➡️ SIRALI HATIRLAMA: Gördüğünüz Sırayla';
                 ruleBadgeEl.style.display = 'block';
                 cdTitle = '➡️ Sıralı Hatırlama Görevi';
-                cdDesc = `Birazdan <strong>${params.targetCount} nesne</strong> sırasıyla gösterilecek. Gördüğünüz <strong>SIRAYLA</strong> seçmeye hazırlanın!`;
+                cdDesc = params.useSequentialFlash
+                    ? `Birazdan <strong>${params.targetCount} nesne</strong> ekranda <strong>TEKER TEKER</strong> gösterilecek. Gördüğünüz <strong>SIRAYLA</strong> seçmeye hazırlanın!`
+                    : `Birazdan <strong>${params.targetCount} nesne</strong> sırasıyla gösterilecek. Gördüğünüz <strong>SIRAYLA</strong> seçmeye hazırlanın!`;
             } else {
                 ruleBadgeEl.style.display = 'none';
             }
 
-            instrEl.innerHTML = 'Kuralı okuyun ve hazırlanın...';
+            setInstruction('Kuralı okuyun ve hazırlanın...');
 
             runPreCountdown(gridEl, token, {
                 title: cdTitle,
@@ -887,12 +1091,17 @@
                     if (currentMode !== 'pazar' || token !== roundToken) return;
                     gridEl.innerHTML = '';
 
+                    if (params.useSequentialFlash) {
+                        presentSequentialFlash(targetItems, params, token);
+                        return;
+                    }
+
                     if (currentRuleType === 'reverse') {
-                        instrEl.innerHTML = `Bu <strong>${params.targetCount}</strong> nesneyi aklınızda tutun (Sondan başa sorulacak):`;
+                        setInstruction(`Bu <strong>${params.targetCount}</strong> nesneyi aklınızda tutun (Sondan başa sorulacak):`);
                     } else if (currentRuleType === 'forward') {
-                        instrEl.innerHTML = `Bu <strong>${params.targetCount}</strong> nesneyi <u>sırasıyla</u> aklınızda tutun:`;
+                        setInstruction(`Bu <strong>${params.targetCount}</strong> nesneyi <u>sırasıyla</u> aklınızda tutun:`);
                     } else {
-                        instrEl.innerHTML = `Bu <strong>${params.targetCount}</strong> nesneyi aklınızda tutun:`;
+                        setInstruction(`Bu <strong>${params.targetCount}</strong> nesneyi aklınızda tutun:`);
                     }
 
                     targetItems.forEach((item, index) => {
@@ -904,31 +1113,7 @@
                     });
 
                     activeTimeout = setTimeout(() => {
-                        if (currentMode !== 'pazar' || token !== roundToken) return;
-                        gridEl.innerHTML = '';
-
-                        expectedOrderItems = currentRuleType === 'reverse'
-                            ? [...targetItems].reverse()
-                            : [...targetItems];
-
-                        const distractors = pickDistractors(targetItems, params.gridCount - params.targetCount, params.useSemanticDistractors);
-                        const boardItems = [...targetItems, ...distractors].sort(() => Math.random() - 0.5);
-
-                        if (currentRuleType === 'reverse') {
-                            instrEl.innerHTML = `Gördüklerinizi <strong>SONDAN BAŞA</strong> seçin (0/${targetItems.length})`;
-                        } else if (currentRuleType === 'forward') {
-                            instrEl.innerHTML = `Gördüklerinizi <strong>BAŞTAN SONA</strong> seçin (0/${targetItems.length})`;
-                        } else {
-                            instrEl.innerHTML = `Az önce gördüğünüz <strong>${targetItems.length}</strong> nesneyi seçin`;
-                        }
-
-                        boardItems.forEach(item => {
-                            const card = createCardElement(item);
-                            card.onclick = () => handlePazarClick(item, card);
-                            gridEl.appendChild(card);
-                        });
-                        isPazarInput = true;
-                        roundStartTime = Date.now();
+                        showBoardForSelection(params, token);
                     }, params.memorizationMs);
                 }
             });
@@ -952,27 +1137,38 @@
             if (isCorrect) {
                 triggerHaptic('tap');
                 foundItems.push(item.id);
+                stepMistakeCount = 0;
+                gridEl.querySelectorAll('.hint-pulse').forEach(c => c.classList.remove('hint-pulse'));
+                updateSequenceChainUI();
 
                 if (foundItems.length === targetItems.length) {
                     finishPazarRound(true);
                 } else {
-                    instrEl.innerHTML = isOrdered
-                        ? `Harika! Sıradaki nesneyi seçin (${foundItems.length}/${targetItems.length})`
-                        : `Çok güzel! Kalan <strong>${targetItems.length - foundItems.length}</strong> nesneyi seçin`;
+                    setInstruction(
+                        isOrdered
+                            ? `Harika! <strong>${foundItems.length + 1}.</strong> sıradaki nesneyi seçin (${foundItems.length}/${targetItems.length})`
+                            : `Çok güzel! Kalan <strong>${targetItems.length - foundItems.length}</strong> nesneyi seçin`
+                    );
                 }
             } else {
                 triggerHaptic('error');
                 pazarHadMistake = true;
+                stepMistakeCount++;
                 cardEl.classList.remove('wrong-shake');
                 void cardEl.offsetWidth;
                 cardEl.classList.add('wrong-shake');
 
-                if (currentRuleType === 'reverse') {
-                    instrEl.innerHTML = `Sondan başa gidiyoruz, <strong>${foundItems.length + 1}.</strong> sıradaki nesneyi deneyin`;
+                if (isOrdered && stepMistakeCount >= 2) {
+                    const expectedId = expectedOrderItems[foundItems.length].id;
+                    const hintCard = Array.from(gridEl.querySelectorAll('.item-card')).find(c => c.dataset.id === expectedId);
+                    if (hintCard) hintCard.classList.add('hint-pulse');
+                    setInstruction(`İpucu: Altın çerçeveli karta dokunun (<strong>${foundItems.length + 1}.</strong> sıra)`);
+                } else if (currentRuleType === 'reverse') {
+                    setInstruction(`Sondan başa gidiyoruz, <strong>${foundItems.length + 1}.</strong> sıradaki nesneyi deneyin`);
                 } else if (currentRuleType === 'forward') {
-                    instrEl.innerHTML = `Sıraya dikkat edelim, <strong>${foundItems.length + 1}.</strong> nesneyi deneyin`;
+                    setInstruction(`Sıraya dikkat edelim, <strong>${foundItems.length + 1}.</strong> nesneyi deneyin`);
                 } else {
-                    instrEl.innerHTML = `Bu listede yoktu, tekrar deneyelim`;
+                    setInstruction(`Bu listede yoktu, tekrar deneyelim`);
                 }
 
                 setTimeout(() => {
@@ -994,6 +1190,7 @@
         function finishPazarRound(isSuccess) {
             isPazarInput = false;
             ruleBadgeEl.style.display = 'none';
+            seqChainEl.style.display = 'none';
             const durationMs = Date.now() - roundStartTime;
 
             chosenCards.forEach(c => c.classList.remove('chosen'));
@@ -1012,9 +1209,9 @@
                 if (state.streakSuccess >= 2) {
                     state.level++;
                     state.streakSuccess = 0;
-                    instrEl.innerHTML = `Tebrikler! Seviye ${state.level} açıldı`;
+                    setInstruction(`Tebrikler! Seviye ${state.level} açıldı`);
                 } else {
-                    instrEl.innerHTML = `Mükemmel! Hepsini doğru hatırladınız.`;
+                    setInstruction(`Mükemmel! Hepsini doğru hatırladınız.`);
                 }
             } else {
                 state.streakFail++;
@@ -1026,7 +1223,7 @@
                     state.level--;
                     state.streakFail = 0;
                 }
-                instrEl.innerHTML = `Tamamlandı! Bir sonraki tura geçelim.`;
+                setInstruction(`Tamamlandı! Bir sonraki tura geçelim.`);
             }
 
             const activeCards = gridEl.querySelectorAll('.item-card');
@@ -1047,6 +1244,7 @@
             currentRuleType = 'delayed';
             state.roundsSinceDelayed = 0;
             mainBtn.style.display = 'none';
+            seqChainEl.style.display = 'none';
             gridEl.innerHTML = '';
 
             ruleBadgeEl.innerText = '🧠 UZUN SÜRELİ HAFIZA KONTROLÜ';
@@ -1056,7 +1254,7 @@
             const distractors = pickDistractors(state.lastSeenPool, 5, true);
             const options = [recalledTarget, ...distractors].sort(() => Math.random() - 0.5);
 
-            instrEl.innerHTML = `Az önceki turda gösterdiğimiz nesnelerden <strong>hangisi</strong> vardı?`;
+            setInstruction(`Az önceki turda gösterdiğimiz nesnelerden <strong>hangisi</strong> vardı?`);
             let answered = false;
 
             options.forEach(item => {
@@ -1070,7 +1268,7 @@
                         state.delayedTotal++;
                         state.delayedCorrect++;
                         saveState();
-                        instrEl.innerHTML = `Harika hafıza! <strong>${recalledTarget.name}</strong> gerçekten listedeydi.`;
+                        setInstruction(`Harika hafıza! <strong>${recalledTarget.name}</strong> gerçekten listedeydi.`);
                         ruleBadgeEl.style.display = 'none';
                         mainBtn.innerText = 'Normal Tura Devam Et';
                         mainBtn.style.display = 'block';
@@ -1079,7 +1277,7 @@
                         card.classList.add('wrong-shake');
                         state.delayedTotal++;
                         saveState();
-                        instrEl.innerHTML = `Bu yoktu, az önceki listeyi tekrar düşünelim`;
+                        setInstruction(`Bu yoktu, az önceki listeyi tekrar düşünelim`);
                     }
                 };
                 gridEl.appendChild(card);
@@ -1121,7 +1319,7 @@
             const availableGridIndices = [0, 1, 2, 3, 5, 6, 7, 8];
             targetCorner = availableGridIndices[Math.floor(Math.random() * availableGridIndices.length)];
 
-            instrEl.innerHTML = 'Ortadaki <strong>+</strong> işaretine odaklanın...';
+            setInstruction('Ortadaki <strong>+</strong> işaretine odaklanın...');
 
             activeTimeout = setTimeout(() => {
                 if (currentMode !== 'speed' || token !== roundToken) return;
@@ -1143,7 +1341,7 @@
 
         function askCenterChoice() {
             speedStep = 'center';
-            instrEl.innerHTML = '1. Adım: <strong>Ortada</strong> hangi nesne belirdi?';
+            setInstruction('1. Adım: <strong>Ortada</strong> hangi nesne belirdi?');
             const choicesEl = document.getElementById('speed-choices');
             choicesEl.innerHTML = '';
             choicesEl.style.display = 'flex';
@@ -1165,7 +1363,7 @@
                         triggerHaptic('error');
                         speedHadMistake = true;
                         btn.classList.add('wrong-shake');
-                        instrEl.innerHTML = 'Diğer seçenekti, tekrar dokunun';
+                        setInstruction('Diğer seçenekti, tekrar dokunun');
                     }
                 };
                 choicesEl.appendChild(btn);
@@ -1175,7 +1373,7 @@
         function askCornerChoice() {
             speedStep = 'corner';
             document.getElementById('speed-choices').style.display = 'none';
-            instrEl.innerHTML = '2. Adım: <strong>Ayçiçeği (🌻)</strong> nerede belirdi?';
+            setInstruction('2. Adım: <strong>Ayçiçeği (🌻)</strong> nerede belirdi?');
             for (let i = 0; i < 9; i++) {
                 const s = document.getElementById(`slot-${i}`);
                 if (s) {
@@ -1211,9 +1409,9 @@
                         state.flashMs = Math.max(250, state.flashMs - 120);
                         if (state.flashMs < state.bestFlashMs) state.bestFlashMs = state.flashMs;
                         state.speedStreakSuccess = 0;
-                        instrEl.innerHTML = `Süper hız! Süre <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong> oldu`;
+                        setInstruction(`Süper hız! Süre <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong> oldu`);
                     } else {
-                        instrEl.innerHTML = `Harika odaklanma! İkisini de yakaladınız.`;
+                        setInstruction(`Harika odaklanma! İkisini de yakaladınız.`);
                     }
                 } else {
                     state.speedStreakFail++;
@@ -1222,7 +1420,7 @@
                         state.flashMs = Math.min(1500, state.flashMs + 150);
                         state.speedStreakFail = 0;
                     }
-                    instrEl.innerHTML = `Güzel! Yeni tura geçelim.`;
+                    setInstruction(`Güzel! Yeni tura geçelim.`);
                 }
 
                 recordRoundMetrics(!speedHadMistake, durationMs);
@@ -1232,7 +1430,7 @@
                 triggerHaptic('error');
                 speedHadMistake = true;
                 slotEl.classList.add('wrong-shake');
-                instrEl.innerHTML = 'Burada değildi, başka bir kutucuğa dokunun';
+                setInstruction('Burada değildi, başka bir kutucuğa dokunun');
             }
         }
 
@@ -1274,7 +1472,7 @@
             const sp = getSpatialParams();
             ruleBadgeEl.innerText = '🧭 NESNE + KONUM EŞLEŞTİRME';
             ruleBadgeEl.style.display = 'block';
-            instrEl.innerHTML = 'Kuralı okuyun ve hazırlanın...';
+            setInstruction('Kuralı okuyun ve hazırlanın...');
 
             runPreCountdown(spatialGridEl, token, {
                 title: '🧭 Mekan Hafızası Başlıyor',
@@ -1304,7 +1502,7 @@
                         spatialGridEl.appendChild(cell);
                     }
 
-                    instrEl.innerHTML = `Bu <strong>${sp.itemCount}</strong> nesnenin yerlerini ezberleyin...`;
+                    setInstruction(`Bu <strong>${sp.itemCount}</strong> nesnenin yerlerini ezberleyin...`);
 
                     activeTimeout = setTimeout(() => {
                         if (currentMode !== 'spatial' || token !== roundToken) return;
@@ -1333,7 +1531,7 @@
             document.getElementById('sp-ask-step').innerText = `${spatialAskedIndex + 1} / ${spatialAskQueue.length}`;
             spatialBannerEl.style.display = 'flex';
 
-            instrEl.innerHTML = `<strong>${current.item.name}</strong> hangi karedeydi? Dokunun:`;
+            setInstruction(`<strong>${current.item.name}</strong> hangi karedeydi? Dokunun:`);
         }
 
         function handleSpatialCellClick(cellEl) {
@@ -1367,9 +1565,9 @@
 
                 const otherTarget = spatialTargetCells.find(t => t.index === idx);
                 if (otherTarget) {
-                    instrEl.innerHTML = `Orada <strong>${otherTarget.item.name}</strong> vardı! Biz <strong>${currentTarget.item.name}</strong> nesnesini arıyoruz.`;
+                    setInstruction(`Orada <strong>${otherTarget.item.name}</strong> vardı! Biz <strong>${currentTarget.item.name}</strong> nesnesini arıyoruz.`);
                 } else {
-                    instrEl.innerHTML = `Bu kare boştu! <strong>${currentTarget.item.name}</strong> başka bir karedeydi.`;
+                    setInstruction(`Bu kare boştu! <strong>${currentTarget.item.name}</strong> başka bir karedeydi.`);
                 }
 
                 setTimeout(() => {
@@ -1396,9 +1594,9 @@
                 if (state.spatialStreakSuccess >= 2) {
                     state.spatialLevel++;
                     state.spatialStreakSuccess = 0;
-                    instrEl.innerHTML = `Tebrikler! Mekan Seviye ${state.spatialLevel} açıldı`;
+                    setInstruction(`Tebrikler! Mekan Seviye ${state.spatialLevel} açıldı`);
                 } else {
-                    instrEl.innerHTML = `Harika uzamsal hafıza! Tüm yerleri hatasız bildiniz.`;
+                    setInstruction(`Harika uzamsal hafıza! Tüm yerleri hatasız bildiniz.`);
                 }
             } else {
                 state.spatialStreakFail++;
@@ -1409,7 +1607,7 @@
                     state.spatialLevel--;
                     state.spatialStreakFail = 0;
                 }
-                instrEl.innerHTML = `Tamamlandı! Bir sonraki Mekan turuna geçelim.`;
+                setInstruction(`Tamamlandı! Bir sonraki Mekan turuna geçelim.`);
             }
 
             recordRoundMetrics(!spatialHadMistake, durationMs);
