@@ -13,6 +13,7 @@
             --card-bg: #1E293B;
             --card-correct: #15803D;
             --card-wrong: #B45309;
+            --card-chosen: #0284C7;
             --text-main: #F8FAFC;
             --text-muted: #94A3B8;
             --accent: #FBBF24;
@@ -42,7 +43,7 @@
         }
         .mode-tabs {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             max-width: 500px;
             margin: 0 auto 10px auto;
             background: #0F172A;
@@ -52,10 +53,10 @@
         }
         .tab-btn {
             flex: 1;
-            padding: 12px 8px;
+            padding: 10px 4px;
             border: none;
             border-radius: 12px;
-            font-size: 16px;
+            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
             background: transparent;
@@ -89,10 +90,10 @@
         }
         #instruction-box {
             text-align: center;
-            font-size: 21px;
+            font-size: 20px;
             font-weight: 700;
             margin: 14px 0;
-            min-height: 62px;
+            min-height: 55px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -100,21 +101,20 @@
             line-height: 1.35;
             padding: 0 6px;
         }
-        #game-grid {
+        #game-grid, #spatial-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 12px;
-            max-width: 500px;
+            max-width: 480px;
             width: 100%;
             margin: 0 auto;
         }
-        /* Hızlı Bakış (BrainHQ) Arenası */
         #speed-arena {
             display: none;
             position: relative;
             width: 100%;
-            max-width: 380px;
-            height: 330px;
+            max-width: 360px;
+            height: 360px;
             margin: 0 auto;
             background: #0F172A;
             border: 3px solid #334155;
@@ -123,8 +123,8 @@
         }
         .speed-slot {
             position: absolute;
-            width: 82px;
-            height: 82px;
+            width: 76px;
+            height: 76px;
             border-radius: 18px;
             background: var(--card-bg);
             border: 2px dashed #475569;
@@ -132,7 +132,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 36px;
+            font-size: 32px;
             transition: background-color 0.2s, border-color 0.2s;
         }
         .speed-slot.center-slot {
@@ -140,13 +140,18 @@
             left: 50%;
             transform: translate(-50%, -50%);
             border: 3px solid var(--accent);
-            width: 94px;
-            height: 94px;
+            width: 88px;
+            height: 88px;
         }
-        .speed-slot.pos-0 { top: 14px; left: 14px; }
-        .speed-slot.pos-1 { top: 14px; right: 14px; }
-        .speed-slot.pos-2 { bottom: 14px; left: 14px; }
-        .speed-slot.pos-3 { bottom: 14px; right: 14px; }
+        .speed-slot.grid-0 { top: 16px; left: 16px; }
+        .speed-slot.grid-1 { top: 16px; left: 50%; transform: translateX(-50%); }
+        .speed-slot.grid-2 { top: 16px; right: 16px; }
+        .speed-slot.grid-3 { top: 50%; left: 16px; transform: translateY(-50%); }
+        .speed-slot.grid-5 { top: 50%; right: 16px; transform: translateY(-50%); }
+        .speed-slot.grid-6 { bottom: 16px; left: 16px; }
+        .speed-slot.grid-7 { bottom: 16px; left: 50%; transform: translateX(-50%); }
+        .speed-slot.grid-8 { bottom: 16px; right: 16px; }
+
         .speed-slot.clickable {
             cursor: pointer;
             border-style: solid;
@@ -163,7 +168,7 @@
         .speed-choice-row {
             display: flex;
             gap: 14px;
-            max-width: 380px;
+            max-width: 360px;
             width: 100%;
             margin: 14px auto 0 auto;
         }
@@ -171,34 +176,66 @@
             background-color: var(--card-bg);
             border: 3px solid #334155;
             border-radius: 18px;
-            min-height: 92px;
+            min-height: 96px;
+            position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: transform 0.15s ease, background-color 0.2s ease;
-            padding: 8px 4px;
+            transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+            padding: 10px 4px 8px 4px;
             text-align: center;
         }
-        .item-card:active {
+        .spatial-cell {
+            background-color: var(--card-bg);
+            border: 3px solid #334155;
+            border-radius: 18px;
+            min-height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .item-card:active, .spatial-cell:active {
             transform: scale(0.95);
         }
+        .item-badge {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            background: var(--accent);
+            color: #0F172A;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            display: none;
+        }
         .item-emoji {
-            font-size: 36px;
-            margin-bottom: 4px;
+            font-size: 34px;
+            margin-bottom: 2px;
         }
         .item-name {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 600;
             color: var(--text-main);
             line-height: 1.2;
         }
-        .item-card.correct {
+        .item-card.chosen, .spatial-cell.chosen {
+            border-color: var(--accent-blue);
+            background-color: rgba(2, 132, 199, 0.25);
+        }
+        .item-card.chosen .item-badge {
+            display: block;
+        }
+        .item-card.correct, .spatial-cell.correct {
             background-color: var(--card-correct);
             border-color: #4ADE80;
         }
-        .item-card.wrong-shake {
+        .item-card.wrong-shake, .spatial-cell.wrong-shake {
             background-color: var(--card-wrong);
             border-color: #FBBF24;
             animation: gentleShake 0.4s ease;
@@ -222,7 +259,7 @@
             border: none;
             border-radius: 16px;
             padding: 17px;
-            font-size: 21px;
+            font-size: 20px;
             font-weight: 800;
             cursor: pointer;
             width: 100%;
@@ -240,7 +277,6 @@
             font-size: 15px;
             cursor: pointer;
         }
-        /* Rapor Modalı */
         #report-modal {
             display: none;
             position: fixed;
@@ -284,8 +320,9 @@
 
     <header>
         <div class="mode-tabs">
-            <button id="tab-pazar" class="tab-btn active" onclick="switchMode('pazar')">🛒 Pazar Listesi</button>
-            <button id="tab-speed" class="tab-btn" onclick="switchMode('speed')">⚡ Hızlı Bakış</button>
+            <button id="tab-pazar" class="tab-btn active" onclick="switchMode('pazar')">🛒 Liste</button>
+            <button id="tab-speed" class="tab-btn" onclick="switchMode('speed')">⚡ 9-Nokta</button>
+            <button id="tab-spatial" class="tab-btn" onclick="switchMode('spatial')">🧭 Mekan</button>
         </div>
         <div class="stats-bar">
             <span id="stat-left">Seviye: <strong id="ui-level">1</strong></span>
@@ -296,19 +333,25 @@
 
     <div id="instruction-box">Başlamak için aşağıdaki düğmeye basın</div>
 
-    <!-- Mod 1: Pazar Listesi & Gecikmeli Hatırlama -->
     <div id="game-grid"></div>
 
-    <!-- Mod 2: Görsel İşlem Hızı (BrainHQ Double Decision) -->
     <div id="speed-wrapper" style="display:none; width:100%;">
         <div id="speed-arena">
+            <div id="slot-0" class="speed-slot grid-0" onclick="handleCornerPick(0)"></div>
+            <div id="slot-1" class="speed-slot grid-1" onclick="handleCornerPick(1)"></div>
+            <div id="slot-2" class="speed-slot grid-2" onclick="handleCornerPick(2)"></div>
+            <div id="slot-3" class="speed-slot grid-3" onclick="handleCornerPick(3)"></div>
             <div id="slot-center" class="speed-slot center-slot">?</div>
-            <div id="slot-0" class="speed-slot pos-0" onclick="handleCornerPick(0)"></div>
-            <div id="slot-1" class="speed-slot pos-1" onclick="handleCornerPick(1)"></div>
-            <div id="slot-2" class="speed-slot pos-2" onclick="handleCornerPick(2)"></div>
-            <div id="slot-3" class="speed-slot pos-3" onclick="handleCornerPick(3)"></div>
+            <div id="slot-5" class="speed-slot grid-5" onclick="handleCornerPick(5)"></div>
+            <div id="slot-6" class="speed-slot grid-6" onclick="handleCornerPick(6)"></div>
+            <div id="slot-7" class="speed-slot grid-7" onclick="handleCornerPick(7)"></div>
+            <div id="slot-8" class="speed-slot grid-8" onclick="handleCornerPick(8)"></div>
         </div>
         <div id="speed-choices" class="speed-choice-row" style="display:none;"></div>
+    </div>
+
+    <div id="spatial-wrapper" style="display:none; width:100%;">
+        <div id="spatial-grid"></div>
     </div>
 
     <div class="controls">
@@ -316,7 +359,6 @@
         <button class="btn-secondary" onclick="toggleReport(true)">Bilişsel Gelişim Raporu (Aile İçin)</button>
     </div>
 
-    <!-- Gelişmiş Klinik & İstatistik Rapor Modalı -->
     <div id="report-modal">
         <div class="report-box">
             <h2 style="color: var(--accent); margin: 0 0 12px 0; text-align:center;">Bilişsel Takip & Trend Analizi</h2>
@@ -328,6 +370,10 @@
             <div class="report-row">
                 <span>Bellek Kapasite Eşiği:</span>
                 <strong id="rep-span">2 Nesne (Seviye 1)</strong>
+            </div>
+            <div class="report-row">
+                <span>Uzamsal Hafıza Eşiği (Mekan):</span>
+                <strong id="rep-spatial">3 Konum (Seviye 1)</strong>
             </div>
             <div class="report-row">
                 <span>Görsel İşlem Hızı (En İyi):</span>
@@ -360,11 +406,7 @@
     </div>
 
     <script>
-        /* ==========================================================================
-           1. KATEGORİZE EDİLMİŞ 100+ ÖĞELİK DEV NESNE HAVUZU (SEMANTİK ÇELDİRİCİLİ)
-           ========================================================================== */
         const ITEM_POOL = [
-            // MEYVE (Semantik ikizler: Kırmızı Elma / Yeşil Elma, Limon / Portakal vb.)
             { id: 'kirmizi_elma', name: 'Kırmızı Elma', emoji: '🍎', cat: 'meyve' },
             { id: 'yesil_elma', name: 'Yeşil Elma', emoji: '🍏', cat: 'meyve' },
             { id: 'muz', name: 'Muz', emoji: '🍌', cat: 'meyve' },
@@ -379,8 +421,6 @@
             { id: 'kavun', name: 'Kavun', emoji: '🍈', cat: 'meyve' },
             { id: 'kivi', name: 'Kivi', emoji: '🥝', cat: 'meyve' },
             { id: 'ananas', name: 'Ananas', emoji: '🍍', cat: 'meyve' },
-
-            // SEBZE
             { id: 'domates', name: 'Domates', emoji: '🍅', cat: 'sebze' },
             { id: 'salatalik', name: 'Salatalık', emoji: '🥒', cat: 'sebze' },
             { id: 'havuc', name: 'Havuç', emoji: '🥕', cat: 'sebze' },
@@ -394,8 +434,6 @@
             { id: 'brokoli', name: 'Brokoli', emoji: '🥦', cat: 'sebze' },
             { id: 'marul', name: 'Marul', emoji: '🥬', cat: 'sebze' },
             { id: 'mantar', name: 'Mantar', emoji: '🍄', cat: 'sebze' },
-
-            // KAHVALTI & FIRIN
             { id: 'ekmek', name: 'Ekmek', emoji: '🍞', cat: 'kahvalti' },
             { id: 'simit', name: 'Simit', emoji: '🥯', cat: 'kahvalti' },
             { id: 'kruvasan', name: 'Poğaça', emoji: '🥐', cat: 'kahvalti' },
@@ -408,8 +446,6 @@
             { id: 'tereyagi', name: 'Tereyağı', emoji: '🧈', cat: 'kahvalti' },
             { id: 'ceviz', name: 'Ceviz', emoji: '🌰', cat: 'kahvalti' },
             { id: 'recel', name: 'Kurabiye', emoji: '🍪', cat: 'kahvalti' },
-
-            // MUTFAK EŞYALARI
             { id: 'kasik', name: 'Kaşık', emoji: '🥄', cat: 'mutfak' },
             { id: 'catal_bicak', name: 'Çatal Bıçak', emoji: '🍴', cat: 'mutfak' },
             { id: 'tabak', name: 'Tabak', emoji: '🍽️', cat: 'mutfak' },
@@ -419,8 +455,6 @@
             { id: 'bardak', name: 'Su Bardağı', emoji: '🥤', cat: 'mutfak' },
             { id: 'tuzluk', name: 'Tuzluk', emoji: '🧂', cat: 'mutfak' },
             { id: 'buz', name: 'Buz Küpü', emoji: '🧊', cat: 'mutfak' },
-
-            // EV & GÜNLÜK EŞYALAR
             { id: 'anahtar', name: 'Anahtar', emoji: '🔑', cat: 'ev' },
             { id: 'eski_anahtar', name: 'Eski Anahtar', emoji: '🗝️', cat: 'ev' },
             { id: 'kilit', name: 'Asma Kilit', emoji: '🔒', cat: 'ev' },
@@ -442,8 +476,6 @@
             { id: 'sunger', name: 'Sünger', emoji: '🧽', cat: 'ev' },
             { id: 'ignelik', name: 'İğne İplik', emoji: '🪡', cat: 'ev' },
             { id: 'yumak', name: 'Yün Yumağı', emoji: '🧶', cat: 'ev' },
-
-            // GİYİM & AKSESUAR
             { id: 'sapka', name: 'Şapka', emoji: '👒', cat: 'giyim' },
             { id: 'kasket', name: 'Kasket', emoji: '🧢', cat: 'giyim' },
             { id: 'atki', name: 'Atkı', emoji: '🧣', cat: 'giyim' },
@@ -455,8 +487,6 @@
             { id: 'terlik', name: 'Terlik', emoji: '🩴', cat: 'giyim' },
             { id: 'yuzuk', name: 'Yüzük', emoji: '💍', cat: 'giyim' },
             { id: 'tac', name: 'Taç', emoji: '👑', cat: 'giyim' },
-
-            // DOĞA & CANLILAR
             { id: 'aycicegi', name: 'Ayçiçeği', emoji: '🌻', cat: 'doga' },
             { id: 'gul', name: 'Kırmızı Gül', emoji: '🌹', cat: 'doga' },
             { id: 'lale', name: 'Lale', emoji: '🌷', cat: 'doga' },
@@ -485,34 +515,40 @@
             [{ id: 'kedi', name: 'Kedi', emoji: '🐈' }, { id: 'kus', name: 'Kuş', emoji: '🐦' }]
         ];
 
-        /* ==========================================================================
-           2. BİLİŞSEL İSTATİSTİK & GÜNLÜK KAYIT MOTORU (LOCALSTORAGE)
-           ========================================================================== */
-        const STORAGE_KEY = 'zihin_klinik_v3';
+        const STORAGE_KEY = 'zihin_klinik_v4';
 
         function getTodayISO() {
             const d = new Date();
-            return d.toISOString().split('T')[0]; // YYYY-AA-GG
+            return d.toISOString().split('T')[0];
         }
 
-        let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+        const defaultState = {
             level: 1,
             maxSpanReached: 2,
             streakSuccess: 0,
             streakFail: 0,
+            memorizationMs: 3800, 
             flashMs: 1200,
             bestFlashMs: 1200,
             speedStreakSuccess: 0,
             speedStreakFail: 0,
+            spatialLevel: 1,
+            spatialMaxItems: 3,
+            spatialMs: 3800,
+            spatialStreakSuccess: 0,
+            spatialStreakFail: 0,
             totalRounds: 0,
             successfulRounds: 0,
             delayedTotal: 0,
             delayedCorrect: 0,
             roundsSinceDelayed: 0,
-            lastSeenPool: [], // Gecikmeli hatırlama için son turlarda görülen nesneler
-            recentItemIds: [], // Kısa vadede tekrar etmemesi için son 25 nesne ID'si
-            dailyLogs: {} // { "2026-12-16": { rounds: 0, perfect: 0, totalRtMs: 0 } }
+            lastSeenPool: [],
+            recentItemIds: [],
+            dailyLogs: {}
         };
+
+        const savedRaw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        let state = { ...defaultState, ...savedRaw };
 
         function ensureTodayLog() {
             const today = getTodayISO();
@@ -538,71 +574,79 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         }
 
-        /* ==========================================================================
-           3. ARAYÜZ & MOD YÖNETİMİ
-           ========================================================================== */
         let currentMode = 'pazar';
         const gridEl = document.getElementById('game-grid');
         const speedWrapper = document.getElementById('speed-wrapper');
+        const spatialWrapper = document.getElementById('spatial-wrapper');
+        const spatialGridEl = document.getElementById('spatial-grid');
         const instrEl = document.getElementById('instruction-box');
         const ruleBadgeEl = document.getElementById('rule-badge');
         const mainBtn = document.getElementById('main-btn');
 
         updateHeaderUI();
 
-        function triggerHaptic(pattern) {
-            if (navigator.vibrate) navigator.vibrate(pattern);
+        function triggerHaptic(type = 'tap') {
+            if (!navigator.vibrate) return;
+            if (type === 'tap') navigator.vibrate(20);
+            else if (type === 'error') navigator.vibrate([40, 70, 40]);
+            else if (type === 'success') navigator.vibrate(50);
         }
 
         function switchMode(mode) {
+            triggerHaptic('tap');
             currentMode = mode;
             document.getElementById('tab-pazar').classList.toggle('active', mode === 'pazar');
             document.getElementById('tab-speed').classList.toggle('active', mode === 'speed');
+            document.getElementById('tab-spatial').classList.toggle('active', mode === 'spatial');
 
             gridEl.style.display = mode === 'pazar' ? 'grid' : 'none';
             speedWrapper.style.display = mode === 'speed' ? 'block' : 'none';
             document.getElementById('speed-arena').style.display = mode === 'speed' ? 'block' : 'none';
             document.getElementById('speed-choices').style.display = 'none';
+            spatialWrapper.style.display = mode === 'spatial' ? 'block' : 'none';
+            
             ruleBadgeEl.style.display = 'none';
 
             mainBtn.innerText = 'Oyuna Başla';
             mainBtn.style.display = 'block';
-            instrEl.innerHTML = mode === 'pazar'
-                ? 'Gösterilen nesneleri aklınızda tutun ve seçin'
-                : 'Ortadaki ve köşedeki nesneyi aynı anda yakalayın';
+            
+            if (mode === 'pazar') {
+                instrEl.innerHTML = 'Gösterilen nesneleri aklınızda tutun ve seçin';
+            } else if (mode === 'speed') {
+                instrEl.innerHTML = 'Ortadaki işarete ve yanıp sönen noktaya odaklanın';
+            } else {
+                const sp = getSpatialParams();
+                instrEl.innerHTML = `<strong>${sp.itemCount}</strong> nesnenin kare içinde nerede durduğunu ezberleyin`;
+            }
 
             updateHeaderUI();
         }
 
         function startCurrentMode() {
-            // Her 3 Pazar Listesi turundan sonra 1 kez "Gecikmeli Hatırlama" (Hipokampüs) sorusu sor
+            triggerHaptic('tap');
             if (currentMode === 'pazar' && state.roundsSinceDelayed >= 3 && state.lastSeenPool.length > 0) {
                 startDelayedRecallRound();
                 return;
             }
             if (currentMode === 'pazar') startPazarRound();
-            else startSpeedRound();
+            else if (currentMode === 'speed') startSpeedRound();
+            else startSpatialRound();
         }
 
-        /* ==========================================================================
-           4. MOD 1: PAZAR LİSTESİ (SEMANTİK ÇELDİRİCİ + TERS SIRA + GECİKMELİ TEST)
-           ========================================================================== */
         let targetItems = [];
         let expectedOrderItems = [];
         let foundItems = [];
+        let chosenCards = [];
         let isPazarInput = false;
         let pazarHadMistake = false;
         let roundStartTime = 0;
-        let currentRuleType = 'normal'; // 'normal' | 'forward' | 'reverse' | 'delayed'
+        let currentRuleType = 'normal';
 
         function getDifficultyParams(level) {
             const targetCount = Math.min(6, 2 + Math.floor((level - 1) / 2));
             const gridCount = Math.min(12, Math.max(6, targetCount * 2 + 2));
-            const memorizationMs = Math.max(2600, 4800 - (level - 1) * 200);
+            const memorizationMs = Math.max(2000, Math.min(9000, state.memorizationMs));
 
-            // Seviye 1-3: Serbest sıra
-            // Seviye 4-6: İleri sıra
-            // Seviye 7+: İleri sıra ve Ters sıra (Sondan başa) dönüşümlü
             let ruleType = 'normal';
             if (level >= 7 && Math.random() < 0.45) {
                 ruleType = 'reverse';
@@ -610,12 +654,10 @@
                 ruleType = 'forward';
             }
 
-            // Seviye 3 ve sonrasında aynı kategoriden semantik çeldiriciler devreye girer
             const useSemanticDistractors = level >= 3;
             return { targetCount, gridCount, memorizationMs, ruleType, useSemanticDistractors };
         }
 
-        // Son oynanan 25 nesneyi hariç tutarak taze nesne seçimi yapar
         function pickFreshTargets(count) {
             let candidates = ITEM_POOL.filter(item => !state.recentItemIds.includes(item.id));
             if (candidates.length < count) {
@@ -632,7 +674,6 @@
             return selected;
         }
 
-        // Semantik ikiz çeldirici üretici (Aynı kategoriden benzer nesneler seçer)
         function pickDistractors(targets, neededCount, useSemantic) {
             const targetIds = new Set(targets.map(t => t.id));
             const targetCats = new Set(targets.map(t => t.cat));
@@ -649,6 +690,7 @@
         function startPazarRound() {
             isPazarInput = false;
             foundItems = [];
+            chosenCards = [];
             pazarHadMistake = false;
             mainBtn.style.display = 'none';
             gridEl.innerHTML = '';
@@ -657,11 +699,9 @@
             currentRuleType = params.ruleType;
             targetItems = pickFreshTargets(params.targetCount);
 
-            // Gecikmeli hatırlama havuzuna kaydet
             state.lastSeenPool = [...targetItems];
             state.roundsSinceDelayed++;
 
-            // Kural rozetini ayarla
             if (currentRuleType === 'reverse') {
                 ruleBadgeEl.innerText = '🔄 TERS SIRA: Sondan Başa Seçilecek';
                 ruleBadgeEl.style.display = 'block';
@@ -713,27 +753,33 @@
         }
 
         function handlePazarClick(item, cardEl) {
-            if (!isPazarInput || cardEl.classList.contains('correct')) return;
+            if (!isPazarInput || cardEl.classList.contains('chosen') || cardEl.classList.contains('correct')) return;
 
             const isOrdered = (currentRuleType === 'forward' || currentRuleType === 'reverse');
             const isCorrect = isOrdered
                 ? (item.id === expectedOrderItems[foundItems.length].id)
                 : targetItems.some(t => t.id === item.id);
 
+            cardEl.classList.add('chosen');
+            chosenCards.push(cardEl);
+            
+            const badgeEl = cardEl.querySelector('.item-badge');
+            badgeEl.innerText = (foundItems.length + 1) + '. Sıra';
+            badgeEl.style.display = 'block';
+
             if (isCorrect) {
-                triggerHaptic(40);
-                cardEl.classList.add('correct');
+                triggerHaptic('tap');
                 foundItems.push(item.id);
 
                 if (foundItems.length === targetItems.length) {
-                    finishPazarRound();
+                    finishPazarRound(true);
                 } else {
                     instrEl.innerHTML = isOrdered
                         ? `Harika! Sıradaki nesneyi seçin (${foundItems.length}/${targetItems.length})`
                         : `Çok güzel! Kalan <strong>${targetItems.length - foundItems.length}</strong> nesneyi seçin`;
                 }
             } else {
-                triggerHaptic([30, 50, 30]);
+                triggerHaptic('error');
                 pazarHadMistake = true;
                 cardEl.classList.remove('wrong-shake');
                 void cardEl.offsetWidth;
@@ -746,20 +792,41 @@
                 } else {
                     instrEl.innerHTML = `Bu listede yoktu, tekrar deneyelim`;
                 }
+
+                setTimeout(() => {
+                    cardEl.classList.remove('chosen', 'wrong-shake');
+                    badgeEl.style.display = 'none';
+                    chosenCards = chosenCards.filter(c => c !== cardEl);
+                }, 900);
             }
         }
 
-        function finishPazarRound() {
+        function adjustMemoryTime(isRoundPerfect) {
+            if (isRoundPerfect) {
+                state.memorizationMs = Math.max(2000, state.memorizationMs - 350);
+            } else {
+                state.memorizationMs = Math.min(9000, state.memorizationMs + 500);
+            }
+        }
+
+        function finishPazarRound(isSuccess) {
             isPazarInput = false;
             ruleBadgeEl.style.display = 'none';
             const durationMs = Date.now() - roundStartTime;
 
-            if (!pazarHadMistake) {
+            chosenCards.forEach(c => c.classList.remove('chosen'));
+            chosenCards = [];
+
+            if (isSuccess && !pazarHadMistake) {
+                triggerHaptic('success');
                 if (targetItems.length > state.maxSpanReached) {
                     state.maxSpanReached = targetItems.length;
                 }
                 state.streakSuccess++;
                 state.streakFail = 0;
+                
+                adjustMemoryTime(true);
+
                 if (state.streakSuccess >= 2) {
                     state.level++;
                     state.streakSuccess = 0;
@@ -770,6 +837,9 @@
             } else {
                 state.streakFail++;
                 state.streakSuccess = 0;
+                
+                adjustMemoryTime(false);
+
                 if (state.streakFail >= 2 && state.level > 1) {
                     state.level--;
                     state.streakFail = 0;
@@ -777,15 +847,20 @@
                 instrEl.innerHTML = `Tamamlandı! Bir sonraki tura geçelim.`;
             }
 
+            const activeCards = gridEl.querySelectorAll('.item-card');
+            activeCards.forEach(c => {
+                if (foundItems.includes(c.dataset.id)) {
+                    c.classList.add('correct');
+                }
+            });
+
             recordRoundMetrics(!pazarHadMistake, durationMs);
             mainBtn.innerText = 'Sonraki Tur';
             mainBtn.style.display = 'block';
         }
 
-        /* ==========================================================================
-           5. SÜRPRİZ GECİKMELİ HATIRLAMA TURU (HİPOKAMPÜS KONSOLİDASYON TESTİ)
-           ========================================================================== */
         function startDelayedRecallRound() {
+            triggerHaptic('tap');
             currentRuleType = 'delayed';
             state.roundsSinceDelayed = 0;
             mainBtn.style.display = 'none';
@@ -807,7 +882,7 @@
                     if (answered) return;
                     if (item.id === recalledTarget.id) {
                         answered = true;
-                        triggerHaptic(50);
+                        triggerHaptic('success');
                         card.classList.add('correct');
                         state.delayedTotal++;
                         state.delayedCorrect++;
@@ -817,7 +892,7 @@
                         mainBtn.innerText = 'Normal Tura Devam Et';
                         mainBtn.style.display = 'block';
                     } else {
-                        triggerHaptic([30, 50, 30]);
+                        triggerHaptic('error');
                         card.classList.add('wrong-shake');
                         state.delayedTotal++;
                         saveState();
@@ -828,9 +903,6 @@
             });
         }
 
-        /* ==========================================================================
-           6. MOD 2: HIZLI BAKIŞ (BRAINHQ GÖRSEL İŞLEM HIZI)
-           ========================================================================== */
         let speedStep = 'idle';
         let activePair = [];
         let targetCenter = null;
@@ -842,15 +914,18 @@
             const centerEl = document.getElementById('slot-center');
             centerEl.innerHTML = '+';
             centerEl.className = 'speed-slot center-slot';
-            for (let i = 0; i < 4; i++) {
+            for (let i = 0; i < 9; i++) {
                 const s = document.getElementById(`slot-${i}`);
-                s.innerHTML = '';
-                s.className = `speed-slot pos-${i}`;
+                if(s) {
+                    s.innerHTML = '';
+                    s.className = `speed-slot grid-${i}`;
+                }
             }
             document.getElementById('speed-choices').style.display = 'none';
         }
 
         function startSpeedRound() {
+            triggerHaptic('tap');
             mainBtn.style.display = 'none';
             speedHadMistake = false;
             speedStep = 'idle';
@@ -858,7 +933,8 @@
 
             activePair = SPEED_CENTER_PAIRS[Math.floor(Math.random() * SPEED_CENTER_PAIRS.length)];
             targetCenter = activePair[Math.floor(Math.random() * 2)];
-            targetCorner = Math.floor(Math.random() * 4);
+            const availableGridIndices = [0, 1, 2, 3, 5, 6, 7, 8];
+            targetCorner = availableGridIndices[Math.floor(Math.random() * availableGridIndices.length)];
 
             instrEl.innerHTML = 'Ortadaki <strong>+</strong> işaretine odaklanın...';
 
@@ -870,8 +946,9 @@
                 setTimeout(() => {
                     if (currentMode !== 'speed') return;
                     document.getElementById('slot-center').innerHTML = '?';
-                    for (let i = 0; i < 4; i++) {
-                        document.getElementById(`slot-${i}`).innerHTML = '';
+                    for (let i = 0; i < 9; i++) {
+                        const s = document.getElementById(`slot-${i}`);
+                        if(s) s.innerHTML = '';
                     }
                     speedStartTime = Date.now();
                     askCenterChoice();
@@ -894,13 +971,13 @@
                 btn.onclick = () => {
                     if (speedStep !== 'center') return;
                     if (item.id === targetCenter.id) {
-                        triggerHaptic(40);
+                        triggerHaptic('tap');
                         btn.classList.add('correct');
                         document.getElementById('slot-center').innerHTML = targetCenter.emoji;
                         document.getElementById('slot-center').classList.add('correct');
                         setTimeout(askCornerChoice, 320);
                     } else {
-                        triggerHaptic([30, 50, 30]);
+                        triggerHaptic('error');
                         speedHadMistake = true;
                         btn.classList.add('wrong-shake');
                         instrEl.innerHTML = 'Diğer seçenekti, tekrar dokunun';
@@ -913,11 +990,13 @@
         function askCornerChoice() {
             speedStep = 'corner';
             document.getElementById('speed-choices').style.display = 'none';
-            instrEl.innerHTML = '2. Adım: <strong>Ayçiçeği (🌻)</strong> hangi köşede belirdi?';
-            for (let i = 0; i < 4; i++) {
+            instrEl.innerHTML = '2. Adım: <strong>Ayçiçeği (🌻)</strong> nerede belirdi?';
+            for (let i = 0; i < 9; i++) {
                 const s = document.getElementById(`slot-${i}`);
-                s.innerHTML = '?';
-                s.classList.add('clickable');
+                if (s) {
+                    s.innerHTML = '?';
+                    s.classList.add('clickable');
+                }
             }
         }
 
@@ -926,14 +1005,16 @@
             const slotEl = document.getElementById(`slot-${index}`);
 
             if (index === targetCorner) {
-                triggerHaptic(40);
+                triggerHaptic('success');
                 speedStep = 'idle';
                 const durationMs = Date.now() - speedStartTime;
 
-                for (let i = 0; i < 4; i++) {
+                for (let i = 0; i < 9; i++) {
                     const s = document.getElementById(`slot-${i}`);
-                    s.classList.remove('clickable');
-                    if (i !== index) s.innerHTML = '';
+                    if (s) {
+                        s.classList.remove('clickable');
+                        if (i !== index) s.innerHTML = '';
+                    }
                 }
                 slotEl.innerHTML = '🌻';
                 slotEl.classList.add('correct');
@@ -963,20 +1044,161 @@
                 mainBtn.innerText = 'Sonraki Tur';
                 mainBtn.style.display = 'block';
             } else {
-                triggerHaptic([30, 50, 30]);
+                triggerHaptic('error');
                 speedHadMistake = true;
                 slotEl.classList.add('wrong-shake');
-                instrEl.innerHTML = 'Burada değildi, diğer köşeye dokunun';
+                instrEl.innerHTML = 'Burada değildi, başka bir kutucuğa dokunun';
             }
         }
 
-        /* ==========================================================================
-           7. İSTATİSTİKSEL TREND ANALİZİ VE AİLE RAPORU
-           ========================================================================== */
+        // Adaptif Mekan (Uzamsal Hafıza) Modu
+        let spatialTargetCells = [];
+        let spatialChosenCells = [];
+        let isSpatialActive = false;
+        let spatialHadMistake = false;
+        let spatialStartTime = 0;
+
+        function getSpatialParams() {
+            const itemCount = Math.min(6, 3 + Math.floor((state.spatialLevel - 1) / 2));
+            const displayMs = Math.max(2000, Math.min(8000, state.spatialMs));
+            return { itemCount, displayMs };
+        }
+
+        function adjustSpatialTime(isRoundPerfect) {
+            if (isRoundPerfect) {
+                state.spatialMs = Math.max(2000, state.spatialMs - 300);
+            } else {
+                state.spatialMs = Math.min(8000, state.spatialMs + 450);
+            }
+        }
+
+        function startSpatialRound() {
+            triggerHaptic('tap');
+            mainBtn.style.display = 'none';
+            spatialGridEl.innerHTML = '';
+            spatialTargetCells = [];
+            spatialChosenCells = [];
+            isSpatialActive = false;
+            spatialHadMistake = false;
+
+            const sp = getSpatialParams();
+            const poolSubset = [...ITEM_POOL].sort(() => Math.random() - 0.5).slice(0, sp.itemCount);
+            const indices = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5);
+            const chosenIndices = indices.slice(0, sp.itemCount);
+
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'spatial-cell';
+                cell.dataset.index = i;
+
+                if (chosenIndices.includes(i)) {
+                    const itemObj = poolSubset.pop();
+                    spatialTargetCells.push({ index: i, item: itemObj });
+                    cell.innerHTML = `<div style="font-size:36px">${itemObj.emoji}</div>`;
+                }
+                spatialGridEl.appendChild(cell);
+            }
+
+            instrEl.innerHTML = `Bu <strong>${sp.itemCount}</strong> nesnenin bulunduğu kareleri ezberleyin...`;
+
+            setTimeout(() => {
+                if (currentMode !== 'spatial') return;
+                const cells = spatialGridEl.querySelectorAll('.spatial-cell');
+                cells.forEach(c => {
+                    c.innerHTML = '';
+                    c.onclick = () => handleSpatialCellClick(c);
+                });
+
+                instrEl.innerHTML = `Ezberlediniz! Nesnelerin olduğu <strong>${sp.itemCount}</strong> kareye dokunun (0/${sp.itemCount})`;
+                isSpatialActive = true;
+                spatialStartTime = Date.now();
+            }, sp.displayMs);
+        }
+
+        function handleSpatialCellClick(cellEl) {
+            if (!isSpatialActive || cellEl.classList.contains('correct') || cellEl.classList.contains('chosen')) return;
+
+            const idx = parseInt(cellEl.dataset.index);
+            triggerHaptic('tap');
+            cellEl.classList.add('chosen');
+            spatialChosenCells.push(idx);
+
+            const isHit = spatialTargetCells.some(t => t.index === idx);
+
+            if (isHit) {
+                cellEl.classList.remove('chosen');
+                cellEl.classList.add('correct');
+                const targetObj = spatialTargetCells.find(t => t.index === idx);
+                cellEl.innerHTML = `<div style="font-size:32px">${targetObj.item.emoji}</div>`;
+
+                if (spatialChosenCells.length === spatialTargetCells.length) {
+                    finishSpatialRound();
+                } else {
+                    const remaining = spatialTargetCells.length - spatialChosenCells.length;
+                    instrEl.innerHTML = `Doğru! Kalan <strong>${remaining}</strong> kareye dokunun (${spatialChosenCells.length}/${spatialTargetCells.length})`;
+                }
+            } else {
+                spatialHadMistake = true;
+                cellEl.classList.remove('wrong-shake');
+                void cellEl.offsetWidth;
+                cellEl.classList.add('wrong-shake');
+                triggerHaptic('error');
+                const remaining = spatialTargetCells.length - (spatialChosenCells.length - 1);
+                instrEl.innerHTML = `Bu kare boştu, kalan <strong>${remaining}</strong> kareyi deneyin`;
+                setTimeout(() => {
+                    cellEl.classList.remove('chosen', 'wrong-shake');
+                    spatialChosenCells = spatialChosenCells.filter(c => c !== idx);
+                }, 600);
+            }
+        }
+
+        function finishSpatialRound() {
+            isSpatialActive = false;
+            const durationMs = Date.now() - spatialStartTime;
+            const itemCount = spatialTargetCells.length;
+
+            if (!spatialHadMistake) {
+                triggerHaptic('success');
+                if (itemCount > state.spatialMaxItems) {
+                    state.spatialMaxItems = itemCount;
+                }
+                state.spatialStreakSuccess++;
+                state.spatialStreakFail = 0;
+                adjustSpatialTime(true);
+
+                if (state.spatialStreakSuccess >= 2) {
+                    state.spatialLevel++;
+                    state.spatialStreakSuccess = 0;
+                    instrEl.innerHTML = `Tebrikler! Mekan Seviye ${state.spatialLevel} açıldı`;
+                } else {
+                    instrEl.innerHTML = `Harika uzamsal hafıza! Tamamını hatasız buldunuz.`;
+                }
+            } else {
+                state.spatialStreakFail++;
+                state.spatialStreakSuccess = 0;
+                adjustSpatialTime(false);
+
+                if (state.spatialStreakFail >= 2 && state.spatialLevel > 1) {
+                    state.spatialLevel--;
+                    state.spatialStreakFail = 0;
+                }
+                instrEl.innerHTML = `Tamamlandı! Bir sonraki Mekan turuna geçelim.`;
+            }
+
+            recordRoundMetrics(!spatialHadMistake, durationMs);
+            mainBtn.innerText = 'Sonraki Tur';
+            mainBtn.style.display = 'block';
+        }
+
         function createCardElement(item) {
             const div = document.createElement('div');
             div.className = 'item-card';
-            div.innerHTML = `<div class="item-emoji">${item.emoji}</div><div class="item-name">${item.name}</div>`;
+            div.dataset.id = item.id;
+            div.innerHTML = `
+                <div class="item-badge"></div>
+                <div class="item-emoji">${item.emoji}</div>
+                <div class="item-name">${item.name}</div>
+            `;
             return div;
         }
 
@@ -984,8 +1206,11 @@
             const leftStat = document.getElementById('stat-left');
             if (currentMode === 'pazar') {
                 leftStat.innerHTML = `Seviye: <strong>${state.level}</strong>`;
-            } else {
+            } else if (currentMode === 'speed') {
                 leftStat.innerHTML = `Hız: <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong>`;
+            } else {
+                const sp = getSpatialParams();
+                leftStat.innerHTML = `Mekan Sv: <strong>${state.spatialLevel}</strong> (${sp.itemCount} Konum)`;
             }
             const todayLog = ensureTodayLog();
             document.getElementById('ui-today-count').innerText = todayLog.rounds;
@@ -1017,6 +1242,7 @@
         }
 
         function toggleReport(show) {
+            triggerHaptic('tap');
             const modal = document.getElementById('report-modal');
             if (!show) {
                 modal.style.display = 'none';
@@ -1041,6 +1267,7 @@
             }
 
             document.getElementById('rep-span').innerText = `${state.maxSpanReached} Nesne (Seviye ${state.level})`;
+            document.getElementById('rep-spatial').innerText = `${state.spatialMaxItems} Konum (Seviye ${state.spatialLevel})`;
             document.getElementById('rep-best-flash').innerText = `${(state.bestFlashMs / 1000).toFixed(2)} sn`;
             document.getElementById('rep-acc-7d').innerText = `%${stats.acc7}`;
             document.getElementById('rep-acc-prev').innerText = stats.accPrev !== null ? `%${stats.accPrev}` : 'Henüz Yok';
@@ -1054,10 +1281,12 @@
         }
 
         function copyReportSummary() {
+            triggerHaptic('tap');
             const stats = compute7DayStats();
             const delAcc = state.delayedTotal > 0 ? Math.round((state.delayedCorrect / state.delayedTotal) * 100) : 0;
             const summary = `📊 Zihin Egzersizi Raporu (${getTodayISO()})\n` +
                 `• Bellek Kapasitesi: ${state.maxSpanReached} Nesne (Seviye ${state.level})\n` +
+                `• Uzamsal Hafıza: ${state.spatialMaxItems} Konum (Seviye ${state.spatialLevel})\n` +
                 `• En İyi Görsel İşlem Hızı: ${(state.bestFlashMs / 1000).toFixed(2)} sn\n` +
                 `• Son 7 Gün Doğruluk: %${stats.acc7}\n` +
                 `• Ort. Tepki Süresi: ${stats.avgRt7} sn\n` +
