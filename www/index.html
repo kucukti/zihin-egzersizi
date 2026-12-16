@@ -92,14 +92,102 @@
             text-align: center;
             font-size: 20px;
             font-weight: 700;
-            margin: 14px 0;
-            min-height: 55px;
+            margin: 12px 0;
+            min-height: 52px;
             display: flex;
             align-items: center;
             justify-content: center;
             color: var(--accent);
             line-height: 1.35;
             padding: 0 6px;
+        }
+        .countdown-box {
+            grid-column: 1 / -1;
+            background: var(--card-bg);
+            border: 2px solid var(--accent);
+            border-radius: 22px;
+            padding: 28px 18px;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            animation: fadeIn 0.2s ease;
+        }
+        .countdown-title {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+        .countdown-desc {
+            font-size: 16px;
+            color: var(--text-main);
+            line-height: 1.45;
+            margin-bottom: 20px;
+        }
+        .countdown-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            background: rgba(251, 191, 36, 0.15);
+            border: 3px solid var(--accent);
+            font-size: 46px;
+            font-weight: 900;
+            color: var(--accent);
+            animation: pulsePop 0.9s ease infinite;
+        }
+        @keyframes pulsePop {
+            0% { transform: scale(0.92); }
+            50% { transform: scale(1.06); }
+            100% { transform: scale(0.95); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #spatial-target-banner {
+            display: none;
+            max-width: 480px;
+            width: 100%;
+            margin: 0 auto 12px auto;
+            background: #0F172A;
+            border: 2px solid var(--accent-blue);
+            border-radius: 16px;
+            padding: 10px 14px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .spatial-banner-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-align: left;
+        }
+        .spatial-banner-emoji {
+            font-size: 38px;
+            line-height: 1;
+        }
+        .spatial-banner-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .spatial-banner-name {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        .spatial-banner-step {
+            background: rgba(56, 189, 248, 0.18);
+            color: var(--accent-blue);
+            border: 1px solid var(--accent-blue);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
         }
         #game-grid, #spatial-grid {
             display: grid;
@@ -191,11 +279,13 @@
             background-color: var(--card-bg);
             border: 3px solid #334155;
             border-radius: 18px;
-            min-height: 110px;
+            min-height: 106px;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            font-size: 50px;
+            padding: 6px 4px;
+            text-align: center;
             cursor: pointer;
             transition: all 0.2s ease;
         }
@@ -351,6 +441,16 @@
     </div>
 
     <div id="spatial-wrapper" style="display:none; width:100%;">
+        <div id="spatial-target-banner">
+            <div class="spatial-banner-left">
+                <span id="sp-ask-emoji" class="spatial-banner-emoji">🔑</span>
+                <div>
+                    <div class="spatial-banner-label">YERİNİ GÖSTERİN:</div>
+                    <div id="sp-ask-name" class="spatial-banner-name">Anahtar</div>
+                </div>
+            </div>
+            <div id="sp-ask-step" class="spatial-banner-step">1 / 3</div>
+        </div>
         <div id="spatial-grid"></div>
     </div>
 
@@ -579,9 +679,26 @@
         const speedWrapper = document.getElementById('speed-wrapper');
         const spatialWrapper = document.getElementById('spatial-wrapper');
         const spatialGridEl = document.getElementById('spatial-grid');
+        const spatialBannerEl = document.getElementById('spatial-target-banner');
         const instrEl = document.getElementById('instruction-box');
         const ruleBadgeEl = document.getElementById('rule-badge');
         const mainBtn = document.getElementById('main-btn');
+
+        let activeTimeout = null;
+        let activeInterval = null;
+        let roundToken = 0;
+
+        function clearTimers() {
+            if (activeTimeout) {
+                clearTimeout(activeTimeout);
+                activeTimeout = null;
+            }
+            if (activeInterval) {
+                clearInterval(activeInterval);
+                activeInterval = null;
+            }
+            roundToken++;
+        }
 
         updateHeaderUI();
 
@@ -592,7 +709,42 @@
             else if (type === 'success') navigator.vibrate(50);
         }
 
+        function runPreCountdown(containerEl, token, { title, desc, seconds = 3, onComplete }) {
+            let remaining = seconds;
+            triggerHaptic('tap');
+
+            const renderCountdown = () => {
+                if (token !== roundToken) return;
+                containerEl.innerHTML = `
+                    <div class="countdown-box">
+                        <div class="countdown-title">${title}</div>
+                        <div class="countdown-desc">${desc}</div>
+                        <div class="countdown-num">${remaining}</div>
+                    </div>
+                `;
+            };
+
+            renderCountdown();
+
+            activeInterval = setInterval(() => {
+                if (token !== roundToken) {
+                    clearInterval(activeInterval);
+                    return;
+                }
+                remaining--;
+                if (remaining > 0) {
+                    triggerHaptic('tap');
+                    renderCountdown();
+                } else {
+                    clearInterval(activeInterval);
+                    activeInterval = null;
+                    onComplete();
+                }
+            }, 1000);
+        }
+
         function switchMode(mode) {
+            clearTimers();
             triggerHaptic('tap');
             currentMode = mode;
             document.getElementById('tab-pazar').classList.toggle('active', mode === 'pazar');
@@ -600,10 +752,13 @@
             document.getElementById('tab-spatial').classList.toggle('active', mode === 'spatial');
 
             gridEl.style.display = mode === 'pazar' ? 'grid' : 'none';
+            gridEl.innerHTML = '';
             speedWrapper.style.display = mode === 'speed' ? 'block' : 'none';
             document.getElementById('speed-arena').style.display = mode === 'speed' ? 'block' : 'none';
             document.getElementById('speed-choices').style.display = 'none';
             spatialWrapper.style.display = mode === 'spatial' ? 'block' : 'none';
+            spatialGridEl.innerHTML = '';
+            spatialBannerEl.style.display = 'none';
             
             ruleBadgeEl.style.display = 'none';
 
@@ -613,10 +768,11 @@
             if (mode === 'pazar') {
                 instrEl.innerHTML = 'Gösterilen nesneleri aklınızda tutun ve seçin';
             } else if (mode === 'speed') {
+                resetSpeedArena();
                 instrEl.innerHTML = 'Ortadaki işarete ve yanıp sönen noktaya odaklanın';
             } else {
                 const sp = getSpatialParams();
-                instrEl.innerHTML = `<strong>${sp.itemCount}</strong> nesnenin kare içinde nerede durduğunu ezberleyin`;
+                instrEl.innerHTML = `<strong>${sp.itemCount}</strong> nesnenin hangi karede durduğunu ezberleyin`;
             }
 
             updateHeaderUI();
@@ -688,6 +844,8 @@
         }
 
         function startPazarRound() {
+            clearTimers();
+            const token = roundToken;
             isPazarInput = false;
             foundItems = [];
             chosenCards = [];
@@ -702,54 +860,78 @@
             state.lastSeenPool = [...targetItems];
             state.roundsSinceDelayed++;
 
+            let cdTitle = '🛒 Liste Hafızası Başlıyor';
+            let cdDesc = `Birazdan <strong>${params.targetCount} nesne</strong> gösterilecek. Hepsini aklınızda tutun!`;
+
             if (currentRuleType === 'reverse') {
                 ruleBadgeEl.innerText = '🔄 TERS SIRA: Sondan Başa Seçilecek';
                 ruleBadgeEl.style.display = 'block';
-                instrEl.innerHTML = `Bu <strong>${params.targetCount}</strong> nesneyi aklınızda tutun (Sondan başa sorulacak):`;
+                cdTitle = '🔄 Ters Sıra Görevi';
+                cdDesc = `Birazdan <strong>${params.targetCount} nesne</strong> sırasıyla gösterilecek. Gördüklerinizi <strong>SONDAN BAŞA</strong> seçmeye hazırlanın!`;
             } else if (currentRuleType === 'forward') {
                 ruleBadgeEl.innerText = '➡️ SIRALI HATIRLAMA: Gördüğünüz Sırayla';
                 ruleBadgeEl.style.display = 'block';
-                instrEl.innerHTML = `Bu <strong>${params.targetCount}</strong> nesneyi <u>sırasıyla</u> aklınızda tutun:`;
+                cdTitle = '➡️ Sıralı Hatırlama Görevi';
+                cdDesc = `Birazdan <strong>${params.targetCount} nesne</strong> sırasıyla gösterilecek. Gördüğünüz <strong>SIRAYLA</strong> seçmeye hazırlanın!`;
             } else {
                 ruleBadgeEl.style.display = 'none';
-                instrEl.innerHTML = `Bu <strong>${params.targetCount}</strong> nesneyi aklınızda tutun:`;
             }
 
-            targetItems.forEach((item, index) => {
-                const card = createCardElement(item);
-                if (currentRuleType !== 'normal') {
-                    card.innerHTML += `<span style="font-size:13px; color:var(--accent); margin-top:3px;">${index + 1}. sıra</span>`;
+            instrEl.innerHTML = 'Kuralı okuyun ve hazırlanın...';
+
+            runPreCountdown(gridEl, token, {
+                title: cdTitle,
+                desc: cdDesc,
+                seconds: 3,
+                onComplete: () => {
+                    if (currentMode !== 'pazar' || token !== roundToken) return;
+                    gridEl.innerHTML = '';
+
+                    if (currentRuleType === 'reverse') {
+                        instrEl.innerHTML = `Bu <strong>${params.targetCount}</strong> nesneyi aklınızda tutun (Sondan başa sorulacak):`;
+                    } else if (currentRuleType === 'forward') {
+                        instrEl.innerHTML = `Bu <strong>${params.targetCount}</strong> nesneyi <u>sırasıyla</u> aklınızda tutun:`;
+                    } else {
+                        instrEl.innerHTML = `Bu <strong>${params.targetCount}</strong> nesneyi aklınızda tutun:`;
+                    }
+
+                    targetItems.forEach((item, index) => {
+                        const card = createCardElement(item);
+                        if (currentRuleType !== 'normal') {
+                            card.innerHTML += `<span style="font-size:13px; color:var(--accent); margin-top:3px;">${index + 1}. sıra</span>`;
+                        }
+                        gridEl.appendChild(card);
+                    });
+
+                    activeTimeout = setTimeout(() => {
+                        if (currentMode !== 'pazar' || token !== roundToken) return;
+                        gridEl.innerHTML = '';
+
+                        expectedOrderItems = currentRuleType === 'reverse'
+                            ? [...targetItems].reverse()
+                            : [...targetItems];
+
+                        const distractors = pickDistractors(targetItems, params.gridCount - params.targetCount, params.useSemanticDistractors);
+                        const boardItems = [...targetItems, ...distractors].sort(() => Math.random() - 0.5);
+
+                        if (currentRuleType === 'reverse') {
+                            instrEl.innerHTML = `Gördüklerinizi <strong>SONDAN BAŞA</strong> seçin (0/${targetItems.length})`;
+                        } else if (currentRuleType === 'forward') {
+                            instrEl.innerHTML = `Gördüklerinizi <strong>BAŞTAN SONA</strong> seçin (0/${targetItems.length})`;
+                        } else {
+                            instrEl.innerHTML = `Az önce gördüğünüz <strong>${targetItems.length}</strong> nesneyi seçin`;
+                        }
+
+                        boardItems.forEach(item => {
+                            const card = createCardElement(item);
+                            card.onclick = () => handlePazarClick(item, card);
+                            gridEl.appendChild(card);
+                        });
+                        isPazarInput = true;
+                        roundStartTime = Date.now();
+                    }, params.memorizationMs);
                 }
-                gridEl.appendChild(card);
             });
-
-            setTimeout(() => {
-                if (currentMode !== 'pazar') return;
-                gridEl.innerHTML = '';
-
-                expectedOrderItems = currentRuleType === 'reverse'
-                    ? [...targetItems].reverse()
-                    : [...targetItems];
-
-                const distractors = pickDistractors(targetItems, params.gridCount - params.targetCount, params.useSemanticDistractors);
-                const boardItems = [...targetItems, ...distractors].sort(() => Math.random() - 0.5);
-
-                if (currentRuleType === 'reverse') {
-                    instrEl.innerHTML = `Gördüklerinizi <strong>SONDAN BAŞA</strong> seçin (0/${targetItems.length})`;
-                } else if (currentRuleType === 'forward') {
-                    instrEl.innerHTML = `Gördüklerinizi <strong>BAŞTAN SONA</strong> seçin (0/${targetItems.length})`;
-                } else {
-                    instrEl.innerHTML = `Az önce gördüğünüz <strong>${targetItems.length}</strong> nesneyi seçin`;
-                }
-
-                boardItems.forEach(item => {
-                    const card = createCardElement(item);
-                    card.onclick = () => handlePazarClick(item, card);
-                    gridEl.appendChild(card);
-                });
-                isPazarInput = true;
-                roundStartTime = Date.now();
-            }, params.memorizationMs);
         }
 
         function handlePazarClick(item, cardEl) {
@@ -860,6 +1042,7 @@
         }
 
         function startDelayedRecallRound() {
+            clearTimers();
             triggerHaptic('tap');
             currentRuleType = 'delayed';
             state.roundsSinceDelayed = 0;
@@ -925,6 +1108,8 @@
         }
 
         function startSpeedRound() {
+            clearTimers();
+            const token = roundToken;
             triggerHaptic('tap');
             mainBtn.style.display = 'none';
             speedHadMistake = false;
@@ -938,13 +1123,13 @@
 
             instrEl.innerHTML = 'Ortadaki <strong>+</strong> işaretine odaklanın...';
 
-            setTimeout(() => {
-                if (currentMode !== 'speed') return;
+            activeTimeout = setTimeout(() => {
+                if (currentMode !== 'speed' || token !== roundToken) return;
                 document.getElementById('slot-center').innerHTML = targetCenter.emoji;
                 document.getElementById(`slot-${targetCorner}`).innerHTML = '🌻';
 
-                setTimeout(() => {
-                    if (currentMode !== 'speed') return;
+                activeTimeout = setTimeout(() => {
+                    if (currentMode !== 'speed' || token !== roundToken) return;
                     document.getElementById('slot-center').innerHTML = '?';
                     for (let i = 0; i < 9; i++) {
                         const s = document.getElementById(`slot-${i}`);
@@ -953,7 +1138,7 @@
                     speedStartTime = Date.now();
                     askCenterChoice();
                 }, state.flashMs);
-            }, 800);
+            }, 900);
         }
 
         function askCenterChoice() {
@@ -1051,9 +1236,10 @@
             }
         }
 
-        // Adaptif Mekan (Uzamsal Hafıza) Modu
+        // Adaptif ve Nesne-Spesifik Mekan (Uzamsal Hafıza) Modu
         let spatialTargetCells = [];
-        let spatialChosenCells = [];
+        let spatialAskQueue = [];
+        let spatialAskedIndex = 0;
         let isSpatialActive = false;
         let spatialHadMistake = false;
         let spatialStartTime = 0;
@@ -1073,87 +1259,128 @@
         }
 
         function startSpatialRound() {
+            clearTimers();
+            const token = roundToken;
             triggerHaptic('tap');
             mainBtn.style.display = 'none';
+            spatialBannerEl.style.display = 'none';
             spatialGridEl.innerHTML = '';
             spatialTargetCells = [];
-            spatialChosenCells = [];
+            spatialAskQueue = [];
+            spatialAskedIndex = 0;
             isSpatialActive = false;
             spatialHadMistake = false;
 
             const sp = getSpatialParams();
-            const poolSubset = [...ITEM_POOL].sort(() => Math.random() - 0.5).slice(0, sp.itemCount);
-            const indices = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5);
-            const chosenIndices = indices.slice(0, sp.itemCount);
+            ruleBadgeEl.innerText = '🧭 NESNE + KONUM EŞLEŞTİRME';
+            ruleBadgeEl.style.display = 'block';
+            instrEl.innerHTML = 'Kuralı okuyun ve hazırlanın...';
 
-            for (let i = 0; i < 9; i++) {
-                const cell = document.createElement('div');
-                cell.className = 'spatial-cell';
-                cell.dataset.index = i;
+            runPreCountdown(spatialGridEl, token, {
+                title: '🧭 Mekan Hafızası Başlıyor',
+                desc: `Birazdan <strong>${sp.itemCount} nesnenin</strong> yerleri gösterilecek. Hangi nesnenin hangi karede olduğunu aklınızda tutun!`,
+                seconds: 3,
+                onComplete: () => {
+                    if (currentMode !== 'spatial' || token !== roundToken) return;
+                    spatialGridEl.innerHTML = '';
 
-                if (chosenIndices.includes(i)) {
-                    const itemObj = poolSubset.pop();
-                    spatialTargetCells.push({ index: i, item: itemObj });
-                    cell.innerHTML = `<div style="font-size:36px">${itemObj.emoji}</div>`;
+                    const selectedObjects = pickFreshTargets(sp.itemCount);
+                    const indices = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5);
+                    const chosenIndices = indices.slice(0, sp.itemCount);
+
+                    for (let i = 0; i < 9; i++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'spatial-cell';
+                        cell.dataset.index = i;
+
+                        if (chosenIndices.includes(i)) {
+                            const itemObj = selectedObjects.pop();
+                            spatialTargetCells.push({ index: i, item: itemObj, revealed: false });
+                            cell.innerHTML = `
+                                <div style="font-size:34px">${itemObj.emoji}</div>
+                                <div style="font-size:12px; font-weight:600; color:var(--text-main); margin-top:2px;">${itemObj.name}</div>
+                            `;
+                        }
+                        spatialGridEl.appendChild(cell);
+                    }
+
+                    instrEl.innerHTML = `Bu <strong>${sp.itemCount}</strong> nesnenin yerlerini ezberleyin...`;
+
+                    activeTimeout = setTimeout(() => {
+                        if (currentMode !== 'spatial' || token !== roundToken) return;
+                        const cells = spatialGridEl.querySelectorAll('.spatial-cell');
+                        cells.forEach(c => {
+                            c.innerHTML = '<span style="color:#475569; font-size:22px;">?</span>';
+                            c.onclick = () => handleSpatialCellClick(c);
+                        });
+
+                        spatialAskQueue = [...spatialTargetCells].sort(() => Math.random() - 0.5);
+                        spatialAskedIndex = 0;
+                        isSpatialActive = true;
+                        spatialStartTime = Date.now();
+                        promptNextSpatialTarget();
+                    }, sp.displayMs);
                 }
-                spatialGridEl.appendChild(cell);
-            }
+            });
+        }
 
-            instrEl.innerHTML = `Bu <strong>${sp.itemCount}</strong> nesnenin bulunduğu kareleri ezberleyin...`;
+        function promptNextSpatialTarget() {
+            const current = spatialAskQueue[spatialAskedIndex];
+            if (!current) return;
 
-            setTimeout(() => {
-                if (currentMode !== 'spatial') return;
-                const cells = spatialGridEl.querySelectorAll('.spatial-cell');
-                cells.forEach(c => {
-                    c.innerHTML = '';
-                    c.onclick = () => handleSpatialCellClick(c);
-                });
+            document.getElementById('sp-ask-emoji').innerText = current.item.emoji;
+            document.getElementById('sp-ask-name').innerText = current.item.name;
+            document.getElementById('sp-ask-step').innerText = `${spatialAskedIndex + 1} / ${spatialAskQueue.length}`;
+            spatialBannerEl.style.display = 'flex';
 
-                instrEl.innerHTML = `Ezberlediniz! Nesnelerin olduğu <strong>${sp.itemCount}</strong> kareye dokunun (0/${sp.itemCount})`;
-                isSpatialActive = true;
-                spatialStartTime = Date.now();
-            }, sp.displayMs);
+            instrEl.innerHTML = `<strong>${current.item.name}</strong> hangi karedeydi? Dokunun:`;
         }
 
         function handleSpatialCellClick(cellEl) {
-            if (!isSpatialActive || cellEl.classList.contains('correct') || cellEl.classList.contains('chosen')) return;
+            if (!isSpatialActive || cellEl.classList.contains('correct') || cellEl.classList.contains('wrong-shake')) return;
 
             const idx = parseInt(cellEl.dataset.index);
-            triggerHaptic('tap');
-            cellEl.classList.add('chosen');
-            spatialChosenCells.push(idx);
+            const currentTarget = spatialAskQueue[spatialAskedIndex];
 
-            const isHit = spatialTargetCells.some(t => t.index === idx);
-
-            if (isHit) {
-                cellEl.classList.remove('chosen');
+            if (idx === currentTarget.index) {
+                triggerHaptic('tap');
+                currentTarget.revealed = true;
                 cellEl.classList.add('correct');
-                const targetObj = spatialTargetCells.find(t => t.index === idx);
-                cellEl.innerHTML = `<div style="font-size:32px">${targetObj.item.emoji}</div>`;
+                cellEl.innerHTML = `
+                    <div style="font-size:32px">${currentTarget.item.emoji}</div>
+                    <div style="font-size:12px; font-weight:700; color:#fff; margin-top:2px;">${currentTarget.item.name}</div>
+                `;
 
-                if (spatialChosenCells.length === spatialTargetCells.length) {
+                spatialAskedIndex++;
+                if (spatialAskedIndex >= spatialAskQueue.length) {
+                    spatialBannerEl.style.display = 'none';
                     finishSpatialRound();
                 } else {
-                    const remaining = spatialTargetCells.length - spatialChosenCells.length;
-                    instrEl.innerHTML = `Doğru! Kalan <strong>${remaining}</strong> kareye dokunun (${spatialChosenCells.length}/${spatialTargetCells.length})`;
+                    promptNextSpatialTarget();
                 }
             } else {
                 spatialHadMistake = true;
+                triggerHaptic('error');
                 cellEl.classList.remove('wrong-shake');
                 void cellEl.offsetWidth;
                 cellEl.classList.add('wrong-shake');
-                triggerHaptic('error');
-                const remaining = spatialTargetCells.length - (spatialChosenCells.length - 1);
-                instrEl.innerHTML = `Bu kare boştu, kalan <strong>${remaining}</strong> kareyi deneyin`;
+
+                const otherTarget = spatialTargetCells.find(t => t.index === idx);
+                if (otherTarget) {
+                    instrEl.innerHTML = `Orada <strong>${otherTarget.item.name}</strong> vardı! Biz <strong>${currentTarget.item.name}</strong> nesnesini arıyoruz.`;
+                } else {
+                    instrEl.innerHTML = `Bu kare boştu! <strong>${currentTarget.item.name}</strong> başka bir karedeydi.`;
+                }
+
                 setTimeout(() => {
-                    cellEl.classList.remove('chosen', 'wrong-shake');
-                    spatialChosenCells = spatialChosenCells.filter(c => c !== idx);
-                }, 600);
+                    cellEl.classList.remove('wrong-shake');
+                }, 750);
             }
         }
 
         function finishSpatialRound() {
             isSpatialActive = false;
+            ruleBadgeEl.style.display = 'none';
             const durationMs = Date.now() - spatialStartTime;
             const itemCount = spatialTargetCells.length;
 
@@ -1171,7 +1398,7 @@
                     state.spatialStreakSuccess = 0;
                     instrEl.innerHTML = `Tebrikler! Mekan Seviye ${state.spatialLevel} açıldı`;
                 } else {
-                    instrEl.innerHTML = `Harika uzamsal hafıza! Tamamını hatasız buldunuz.`;
+                    instrEl.innerHTML = `Harika uzamsal hafıza! Tüm yerleri hatasız bildiniz.`;
                 }
             } else {
                 state.spatialStreakFail++;
