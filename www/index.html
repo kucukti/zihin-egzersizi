@@ -108,6 +108,41 @@
             width: 100%;
             word-spacing: normal;
         }
+        #mem-timer-wrapper {
+            display: none;
+            max-width: 480px;
+            width: 100%;
+            margin: 0 auto 12px auto;
+            padding: 0 2px;
+        }
+        .mem-timer-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        .mem-timer-meta strong {
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
+        }
+        .mem-timer-track {
+            width: 100%;
+            height: 8px;
+            background-color: #0F172A;
+            border: 1px solid #334155;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .mem-timer-fill {
+            height: 100%;
+            width: 100%;
+            background-color: var(--accent);
+            border-radius: 999px;
+            transition: background-color 0.25s ease;
+        }
         #sequence-chain {
             display: none;
             max-width: 480px;
@@ -472,21 +507,24 @@
             border-radius: 20px;
             max-width: 440px;
             width: 100%;
+            margin: auto 0;
             border: 2px solid #334155;
             text-align: left;
         }
         .report-row {
             display: flex;
             justify-content: space-between;
-            padding: 10px 0;
+            gap: 8px;
+            padding: 9px 0;
             border-bottom: 1px solid #334155;
-            font-size: 15px;
+            font-size: 14px;
+            align-items: center;
         }
         .trend-badge {
             padding: 3px 10px;
             border-radius: 12px;
             font-weight: 700;
-            font-size: 14px;
+            font-size: 13px;
         }
         .trend-up { background: rgba(74, 222, 128, 0.2); color: #4ADE80; }
         .trend-stable { background: rgba(56, 189, 248, 0.2); color: #38BDF8; }
@@ -510,6 +548,16 @@
 
     <div id="instruction-box">
         <span id="instruction-text">Başlamak için aşağıdaki düğmeye basın</span>
+    </div>
+
+    <div id="mem-timer-wrapper">
+        <div class="mem-timer-meta">
+            <span>⏳ Ezberleme Süresi</span>
+            <strong id="mem-timer-label">3.8 sn</strong>
+        </div>
+        <div class="mem-timer-track">
+            <div id="mem-timer-fill" class="mem-timer-fill"></div>
+        </div>
     </div>
 
     <div id="sequence-chain"></div>
@@ -565,6 +613,10 @@
             <div class="report-row">
                 <span>Uzamsal Hafıza Eşiği (Mekan):</span>
                 <strong id="rep-spatial">3 Konum (Seviye 1)</strong>
+            </div>
+            <div class="report-row">
+                <span>Aktif Ezberleme Süresi:</span>
+                <strong id="rep-mem-time">Liste: 3.80 sn • Mekan: 3.80 sn</strong>
             </div>
             <div class="report-row">
                 <span>Görsel İşlem Hızı (En İyi):</span>
@@ -707,6 +759,7 @@
         ];
 
         const STORAGE_KEY = 'zihin_klinik_v4';
+        const PRE_COUNTDOWN_SECONDS = 4;
 
         function getTodayISO() {
             const d = new Date();
@@ -718,7 +771,8 @@
             maxSpanReached: 2,
             streakSuccess: 0,
             streakFail: 0,
-            memorizationMs: 3800, 
+            memorizationMs: 3800,
+            pazarAvgItemRtMs: null,
             flashMs: 1200,
             bestFlashMs: 1200,
             speedStreakSuccess: 0,
@@ -726,6 +780,7 @@
             spatialLevel: 1,
             spatialMaxItems: 3,
             spatialMs: 3800,
+            spatialAvgItemRtMs: null,
             spatialStreakSuccess: 0,
             spatialStreakFail: 0,
             totalRounds: 0,
@@ -765,6 +820,34 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         }
 
+        function updateAvgPace(currentAvg, durationMs, itemCount) {
+            const rtPerItem = Math.max(400, Math.min(8000, durationMs / Math.max(1, itemCount)));
+            if (typeof currentAvg !== 'number' || Number.isNaN(currentAvg) || currentAvg <= 0) {
+                return Math.round(rtPerItem);
+            }
+            return Math.round(currentAvg * 0.6 + rtPerItem * 0.4);
+        }
+
+        function getEffectiveMemorizationMs(targetCount, ruleType) {
+            const baseMs = Math.max(2000, Math.min(9000, state.memorizationMs));
+            const extraItems = Math.max(0, targetCount - 2);
+            const ruleBonusMs = ruleType === 'reverse' ? 900 : (ruleType === 'forward' ? 450 : 0);
+
+            const totalMs = baseMs + (extraItems * 550) + ruleBonusMs;
+            const minMs = Math.max(2000, targetCount * 750);
+            const maxMs = Math.max(9000, targetCount * 2200);
+            return Math.round(Math.max(minMs, Math.min(maxMs, totalMs)));
+        }
+
+        function getEffectiveSpatialMs(itemCount) {
+            const baseMs = Math.max(2000, Math.min(9000, state.spatialMs));
+            const extraItems = Math.max(0, itemCount - 3);
+            const totalMs = baseMs + (extraItems * 600);
+            const minMs = Math.max(2000, itemCount * 700);
+            const maxMs = Math.max(8500, itemCount * 2100);
+            return Math.round(Math.max(minMs, Math.min(maxMs, totalMs)));
+        }
+
         let currentMode = 'pazar';
         const gridEl = document.getElementById('game-grid');
         const seqChainEl = document.getElementById('sequence-chain');
@@ -775,13 +858,55 @@
         const instrTextEl = document.getElementById('instruction-text');
         const ruleBadgeEl = document.getElementById('rule-badge');
         const mainBtn = document.getElementById('main-btn');
+        const memTimerWrapper = document.getElementById('mem-timer-wrapper');
+        const memTimerLabel = document.getElementById('mem-timer-label');
+        const memTimerFill = document.getElementById('mem-timer-fill');
 
         let activeTimeout = null;
         let activeInterval = null;
+        let timerRafId = null;
         let roundToken = 0;
 
         function setInstruction(html) {
             instrTextEl.innerHTML = html;
+        }
+
+        function hideMemorizationBar() {
+            if (timerRafId) {
+                cancelAnimationFrame(timerRafId);
+                timerRafId = null;
+            }
+            memTimerWrapper.style.display = 'none';
+        }
+
+        function startMemorizationBar(durationMs) {
+            hideMemorizationBar();
+            const startTime = performance.now();
+            memTimerFill.style.width = '100%';
+            memTimerFill.style.backgroundColor = 'var(--accent)';
+            memTimerLabel.innerText = `${(durationMs / 1000).toFixed(1)} sn`;
+            memTimerWrapper.style.display = 'block';
+
+            const tick = (now) => {
+                const elapsed = now - startTime;
+                const remaining = Math.max(0, durationMs - elapsed);
+                const ratio = durationMs > 0 ? (remaining / durationMs) : 0;
+
+                memTimerFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+                memTimerLabel.innerText = `${(remaining / 1000).toFixed(1)} sn`;
+
+                if (ratio <= 0.3) {
+                    memTimerFill.style.backgroundColor = '#FB923C';
+                }
+
+                if (remaining > 0) {
+                    timerRafId = requestAnimationFrame(tick);
+                } else {
+                    timerRafId = null;
+                }
+            };
+
+            timerRafId = requestAnimationFrame(tick);
         }
 
         function clearTimers() {
@@ -793,6 +918,7 @@
                 clearInterval(activeInterval);
                 activeInterval = null;
             }
+            hideMemorizationBar();
             roundToken++;
         }
 
@@ -820,7 +946,7 @@
             }
         }
 
-        function runPreCountdown(containerEl, token, { title, desc, seconds = 3, onComplete }) {
+        function runPreCountdown(containerEl, token, { title, desc, seconds = PRE_COUNTDOWN_SECONDS, onComplete }) {
             let remaining = seconds;
             triggerHaptic('tap');
 
@@ -857,6 +983,14 @@
         function switchMode(mode) {
             clearTimers();
             triggerHaptic('tap');
+
+            isPazarInput = false;
+            isSpatialActive = false;
+            speedStep = 'idle';
+            currentRuleType = 'normal';
+            state.roundsSinceDelayed = 0;
+            saveState();
+
             currentMode = mode;
             document.getElementById('tab-pazar').classList.toggle('active', mode === 'pazar');
             document.getElementById('tab-speed').classList.toggle('active', mode === 'speed');
@@ -915,7 +1049,6 @@
         function getDifficultyParams(level) {
             const targetCount = Math.min(6, 2 + Math.floor((level - 1) / 2));
             const gridCount = Math.min(12, Math.max(6, targetCount * 2 + 2));
-            const memorizationMs = Math.max(2000, Math.min(9000, state.memorizationMs));
 
             let ruleType = 'normal';
             if (level >= 7 && Math.random() < 0.45) {
@@ -924,6 +1057,7 @@
                 ruleType = 'forward';
             }
 
+            const memorizationMs = getEffectiveMemorizationMs(targetCount, ruleType);
             const useSequentialFlash = (ruleType !== 'normal' && level >= 5);
             const useSemanticDistractors = level >= 3;
             return { targetCount, gridCount, memorizationMs, ruleType, useSequentialFlash, useSemanticDistractors };
@@ -978,6 +1112,7 @@
 
         function showBoardForSelection(params, token) {
             if (currentMode !== 'pazar' || token !== roundToken) return;
+            hideMemorizationBar();
             gridEl.innerHTML = '';
             stepMistakeCount = 0;
 
@@ -1008,7 +1143,7 @@
 
         function presentSequentialFlash(items, params, token) {
             let idx = 0;
-            const perItemMs = Math.max(1150, Math.round((params.memorizationMs + 900) / items.length));
+            const perItemMs = Math.max(900, Math.round(params.memorizationMs / items.length));
 
             const showNext = () => {
                 if (currentMode !== 'pazar' || token !== roundToken) return;
@@ -1030,9 +1165,11 @@
                         <div class="seq-flash-name">${item.name}</div>
                     </div>
                 `;
+                startMemorizationBar(perItemMs);
                 idx++;
                 activeTimeout = setTimeout(() => {
                     if (currentMode !== 'pazar' || token !== roundToken) return;
+                    hideMemorizationBar();
                     gridEl.innerHTML = '';
                     activeTimeout = setTimeout(showNext, 220);
                 }, perItemMs);
@@ -1086,7 +1223,7 @@
             runPreCountdown(gridEl, token, {
                 title: cdTitle,
                 desc: cdDesc,
-                seconds: 3,
+                seconds: PRE_COUNTDOWN_SECONDS,
                 onComplete: () => {
                     if (currentMode !== 'pazar' || token !== roundToken) return;
                     gridEl.innerHTML = '';
@@ -1111,6 +1248,8 @@
                         }
                         gridEl.appendChild(card);
                     });
+
+                    startMemorizationBar(params.memorizationMs);
 
                     activeTimeout = setTimeout(() => {
                         showBoardForSelection(params, token);
@@ -1179,19 +1318,39 @@
             }
         }
 
-        function adjustMemoryTime(isRoundPerfect) {
+        function adjustMemoryTime(isRoundPerfect, durationMs, itemCount, ruleType) {
+            const rtPerItem = Math.max(400, Math.min(8000, durationMs / Math.max(1, itemCount)));
+            state.pazarAvgItemRtMs = updateAvgPace(state.pazarAvgItemRtMs, durationMs, itemCount);
+            const blendedRt = Math.round(rtPerItem * 0.65 + state.pazarAvgItemRtMs * 0.35);
+
+            const expectedPace = ruleType === 'reverse' ? 2400 : (ruleType === 'forward' ? 2000 : 1700);
+            let deltaMs = 0;
+
             if (isRoundPerfect) {
-                state.memorizationMs = Math.max(2000, state.memorizationMs - 350);
+                const streakBonus = state.streakSuccess >= 2 ? 120 : 0;
+                if (blendedRt <= expectedPace * 0.75) {
+                    deltaMs = -(420 + streakBonus);
+                } else if (blendedRt <= expectedPace * 1.15) {
+                    deltaMs = -(260 + Math.round(streakBonus * 0.5));
+                } else {
+                    deltaMs = -100;
+                }
             } else {
-                state.memorizationMs = Math.min(9000, state.memorizationMs + 500);
+                if (state.streakFail >= 2 || blendedRt > expectedPace * 1.15) {
+                    deltaMs = 550;
+                } else {
+                    deltaMs = 350;
+                }
             }
+
+            state.memorizationMs = Math.max(2000, Math.min(9000, state.memorizationMs + deltaMs));
         }
 
         function finishPazarRound(isSuccess) {
             isPazarInput = false;
             ruleBadgeEl.style.display = 'none';
             seqChainEl.style.display = 'none';
-            const durationMs = Date.now() - roundStartTime;
+            const durationMs = roundStartTime > 0 ? Math.max(0, Date.now() - roundStartTime) : 3000;
 
             chosenCards.forEach(c => c.classList.remove('chosen'));
             chosenCards = [];
@@ -1204,7 +1363,7 @@
                 state.streakSuccess++;
                 state.streakFail = 0;
                 
-                adjustMemoryTime(true);
+                adjustMemoryTime(true, durationMs, targetItems.length, currentRuleType);
 
                 if (state.streakSuccess >= 2) {
                     state.level++;
@@ -1217,7 +1376,7 @@
                 state.streakFail++;
                 state.streakSuccess = 0;
                 
-                adjustMemoryTime(false);
+                adjustMemoryTime(false, durationMs, targetItems.length, currentRuleType);
 
                 if (state.streakFail >= 2 && state.level > 1) {
                     state.level--;
@@ -1444,16 +1603,36 @@
 
         function getSpatialParams() {
             const itemCount = Math.min(6, 3 + Math.floor((state.spatialLevel - 1) / 2));
-            const displayMs = Math.max(2000, Math.min(8000, state.spatialMs));
+            const displayMs = getEffectiveSpatialMs(itemCount);
             return { itemCount, displayMs };
         }
 
-        function adjustSpatialTime(isRoundPerfect) {
+        function adjustSpatialTime(isRoundPerfect, durationMs, itemCount) {
+            const rtPerItem = Math.max(400, Math.min(8000, durationMs / Math.max(1, itemCount)));
+            state.spatialAvgItemRtMs = updateAvgPace(state.spatialAvgItemRtMs, durationMs, itemCount);
+            const blendedRt = Math.round(rtPerItem * 0.65 + state.spatialAvgItemRtMs * 0.35);
+
+            const expectedPace = 1900;
+            let deltaMs = 0;
+
             if (isRoundPerfect) {
-                state.spatialMs = Math.max(2000, state.spatialMs - 300);
+                const streakBonus = state.spatialStreakSuccess >= 2 ? 120 : 0;
+                if (blendedRt <= expectedPace * 0.75) {
+                    deltaMs = -(400 + streakBonus);
+                } else if (blendedRt <= expectedPace * 1.15) {
+                    deltaMs = -(240 + Math.round(streakBonus * 0.5));
+                } else {
+                    deltaMs = -100;
+                }
             } else {
-                state.spatialMs = Math.min(8000, state.spatialMs + 450);
+                if (state.spatialStreakFail >= 2 || blendedRt > expectedPace * 1.15) {
+                    deltaMs = 550;
+                } else {
+                    deltaMs = 350;
+                }
             }
+
+            state.spatialMs = Math.max(2000, Math.min(9000, state.spatialMs + deltaMs));
         }
 
         function startSpatialRound() {
@@ -1477,7 +1656,7 @@
             runPreCountdown(spatialGridEl, token, {
                 title: '🧭 Mekan Hafızası Başlıyor',
                 desc: `Birazdan <strong>${sp.itemCount} nesnenin</strong> yerleri gösterilecek. Hangi nesnenin hangi karede olduğunu aklınızda tutun!`,
-                seconds: 3,
+                seconds: PRE_COUNTDOWN_SECONDS,
                 onComplete: () => {
                     if (currentMode !== 'spatial' || token !== roundToken) return;
                     spatialGridEl.innerHTML = '';
@@ -1503,9 +1682,11 @@
                     }
 
                     setInstruction(`Bu <strong>${sp.itemCount}</strong> nesnenin yerlerini ezberleyin...`);
+                    startMemorizationBar(sp.displayMs);
 
                     activeTimeout = setTimeout(() => {
                         if (currentMode !== 'spatial' || token !== roundToken) return;
+                        hideMemorizationBar();
                         const cells = spatialGridEl.querySelectorAll('.spatial-cell');
                         cells.forEach(c => {
                             c.innerHTML = '<span style="color:#475569; font-size:22px;">?</span>';
@@ -1579,7 +1760,7 @@
         function finishSpatialRound() {
             isSpatialActive = false;
             ruleBadgeEl.style.display = 'none';
-            const durationMs = Date.now() - spatialStartTime;
+            const durationMs = spatialStartTime > 0 ? Math.max(0, Date.now() - spatialStartTime) : 3000;
             const itemCount = spatialTargetCells.length;
 
             if (!spatialHadMistake) {
@@ -1589,7 +1770,7 @@
                 }
                 state.spatialStreakSuccess++;
                 state.spatialStreakFail = 0;
-                adjustSpatialTime(true);
+                adjustSpatialTime(true, durationMs, itemCount);
 
                 if (state.spatialStreakSuccess >= 2) {
                     state.spatialLevel++;
@@ -1601,7 +1782,7 @@
             } else {
                 state.spatialStreakFail++;
                 state.spatialStreakSuccess = 0;
-                adjustSpatialTime(false);
+                adjustSpatialTime(false, durationMs, itemCount);
 
                 if (state.spatialStreakFail >= 2 && state.spatialLevel > 1) {
                     state.spatialLevel--;
@@ -1666,6 +1847,14 @@
             return { acc7, accPrev, avgRt7, activeDays, last7Rounds };
         }
 
+        function getActiveMemorySummary() {
+            const pazarTargetCount = Math.min(6, 2 + Math.floor((state.level - 1) / 2));
+            const pazarMemSec = (getEffectiveMemorizationMs(pazarTargetCount, 'normal') / 1000).toFixed(2);
+            const sp = getSpatialParams();
+            const spatialMemSec = (sp.displayMs / 1000).toFixed(2);
+            return { pazarMemSec, spatialMemSec };
+        }
+
         function toggleReport(show) {
             triggerHaptic('tap');
             const modal = document.getElementById('report-modal');
@@ -1675,6 +1864,7 @@
             }
 
             const stats = compute7DayStats();
+            const mem = getActiveMemorySummary();
             const trendEl = document.getElementById('rep-trend');
 
             if (stats.accPrev === null) {
@@ -1693,6 +1883,7 @@
 
             document.getElementById('rep-span').innerText = `${state.maxSpanReached} Nesne (Seviye ${state.level})`;
             document.getElementById('rep-spatial').innerText = `${state.spatialMaxItems} Konum (Seviye ${state.spatialLevel})`;
+            document.getElementById('rep-mem-time').innerText = `Liste: ${mem.pazarMemSec} sn • Mekan: ${mem.spatialMemSec} sn`;
             document.getElementById('rep-best-flash').innerText = `${(state.bestFlashMs / 1000).toFixed(2)} sn`;
             document.getElementById('rep-acc-7d').innerText = `%${stats.acc7}`;
             document.getElementById('rep-acc-prev').innerText = stats.accPrev !== null ? `%${stats.accPrev}` : 'Henüz Yok';
@@ -1708,10 +1899,12 @@
         function copyReportSummary() {
             triggerHaptic('tap');
             const stats = compute7DayStats();
+            const mem = getActiveMemorySummary();
             const delAcc = state.delayedTotal > 0 ? Math.round((state.delayedCorrect / state.delayedTotal) * 100) : 0;
             const summary = `📊 Zihin Egzersizi Raporu (${getTodayISO()})\n` +
                 `• Bellek Kapasitesi: ${state.maxSpanReached} Nesne (Seviye ${state.level})\n` +
                 `• Uzamsal Hafıza: ${state.spatialMaxItems} Konum (Seviye ${state.spatialLevel})\n` +
+                `• Aktif Ezberleme Süresi: Liste ${mem.pazarMemSec} sn / Mekan ${mem.spatialMemSec} sn\n` +
                 `• En İyi Görsel İşlem Hızı: ${(state.bestFlashMs / 1000).toFixed(2)} sn\n` +
                 `• Son 7 Gün Doğruluk: %${stats.acc7}\n` +
                 `• Ort. Tepki Süresi: ${stats.avgRt7} sn\n` +
