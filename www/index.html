@@ -108,40 +108,45 @@
             width: 100%;
             word-spacing: normal;
         }
-        #mem-timer-wrapper {
-            display: none;
-            max-width: 480px;
+        .quiet-progress-track {
             width: 100%;
-            margin: 0 auto 12px auto;
-            padding: 0 2px;
-        }
-        .mem-timer-meta {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-muted);
-            margin-bottom: 5px;
-        }
-        .mem-timer-meta strong {
-            color: var(--accent);
-            font-variant-numeric: tabular-nums;
-        }
-        .mem-timer-track {
-            width: 100%;
-            height: 8px;
-            background-color: #0F172A;
-            border: 1px solid #334155;
+            height: 3px;
+            background: rgba(148, 163, 184, 0.14);
             border-radius: 999px;
             overflow: hidden;
         }
-        .mem-timer-fill {
+        .quiet-progress-fill {
             height: 100%;
             width: 100%;
-            background-color: var(--accent);
+            background: rgba(148, 163, 184, 0.55);
             border-radius: 999px;
-            transition: background-color 0.25s ease;
+            transform-origin: left center;
+            transform: scaleX(1);
+            will-change: transform;
+        }
+        #grid-quiet-timer {
+            max-width: 480px;
+            width: 100%;
+            margin: 10px auto 0 auto;
+            padding: 0 6px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            pointer-events: none;
+        }
+        #grid-quiet-timer.visible {
+            opacity: 1;
+        }
+        .seq-card-progress {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 3px;
+            background: rgba(148, 163, 184, 0.12);
+        }
+        .seq-card-progress .quiet-progress-fill {
+            border-radius: 0;
+            background: rgba(192, 132, 252, 0.45);
         }
         #sequence-chain {
             display: none;
@@ -186,18 +191,24 @@
         }
         .seq-flash-showcase {
             grid-column: 1 / -1;
+            position: relative;
+            overflow: hidden;
             background: var(--card-bg);
-            border: 3px solid var(--accent-purple);
+            border: 2.5px solid rgba(192, 132, 252, 0.7);
             border-radius: 22px;
-            padding: 28px 16px;
+            padding: 30px 16px 34px 16px;
             text-align: center;
-            animation: fadeIn 0.2s ease;
+            animation: seqPopIn 0.2s ease;
+        }
+        @keyframes seqPopIn {
+            from { transform: translateY(4px) scale(0.985); }
+            to { transform: translateY(0) scale(1); }
         }
         .seq-flash-step-tag {
             display: inline-block;
-            background: rgba(192, 132, 252, 0.2);
+            background: rgba(192, 132, 252, 0.16);
             color: var(--accent-purple);
-            border: 1px solid var(--accent-purple);
+            border: 1px solid rgba(192, 132, 252, 0.65);
             border-radius: 12px;
             padding: 4px 12px;
             font-size: 14px;
@@ -460,7 +471,7 @@
         .controls {
             max-width: 500px;
             width: 100%;
-            margin: 16px auto 6px auto;
+            margin: 14px auto 6px auto;
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -520,6 +531,9 @@
             font-size: 14px;
             align-items: center;
         }
+        .report-row strong {
+            text-align: right;
+        }
         .trend-badge {
             padding: 3px 10px;
             border-radius: 12px;
@@ -548,16 +562,6 @@
 
     <div id="instruction-box">
         <span id="instruction-text">Başlamak için aşağıdaki düğmeye basın</span>
-    </div>
-
-    <div id="mem-timer-wrapper">
-        <div class="mem-timer-meta">
-            <span>⏳ Ezberleme Süresi</span>
-            <strong id="mem-timer-label">3.8 sn</strong>
-        </div>
-        <div class="mem-timer-track">
-            <div id="mem-timer-fill" class="mem-timer-fill"></div>
-        </div>
     </div>
 
     <div id="sequence-chain"></div>
@@ -593,6 +597,12 @@
         <div id="spatial-grid"></div>
     </div>
 
+    <div id="grid-quiet-timer" aria-hidden="true">
+        <div class="quiet-progress-track">
+            <div id="grid-quiet-fill" class="quiet-progress-fill"></div>
+        </div>
+    </div>
+
     <div class="controls">
         <button id="main-btn" class="btn-primary" onclick="startCurrentMode()">Oyuna Başla</button>
         <button class="btn-secondary" onclick="toggleReport(true)">Bilişsel Gelişim Raporu (Aile İçin)</button>
@@ -616,7 +626,7 @@
             </div>
             <div class="report-row">
                 <span>Aktif Ezberleme Süresi:</span>
-                <strong id="rep-mem-time">Liste: 3.80 sn • Mekan: 3.80 sn</strong>
+                <strong id="rep-mem-time">Liste: 3.80 sn • Tek-Tek: 1.85 sn • Mekan: 3.80 sn</strong>
             </div>
             <div class="report-row">
                 <span>Görsel İşlem Hızı (En İyi):</span>
@@ -773,6 +783,10 @@
             streakFail: 0,
             memorizationMs: 3800,
             pazarAvgItemRtMs: null,
+            seqPerItemMs: 1850,
+            seqAvgItemRtMs: null,
+            seqStreakSuccess: 0,
+            seqStreakFail: 0,
             flashMs: 1200,
             bestFlashMs: 1200,
             speedStreakSuccess: 0,
@@ -795,6 +809,16 @@
 
         const savedRaw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
         let state = { ...defaultState, ...savedRaw };
+
+        if (typeof state.memorizationMs !== 'number' || Number.isNaN(state.memorizationMs)) {
+            state.memorizationMs = defaultState.memorizationMs;
+        }
+        if (typeof state.seqPerItemMs !== 'number' || Number.isNaN(state.seqPerItemMs)) {
+            state.seqPerItemMs = defaultState.seqPerItemMs;
+        }
+        if (typeof state.spatialMs !== 'number' || Number.isNaN(state.spatialMs)) {
+            state.spatialMs = defaultState.spatialMs;
+        }
 
         function ensureTodayLog() {
             const today = getTodayISO();
@@ -821,7 +845,7 @@
         }
 
         function updateAvgPace(currentAvg, durationMs, itemCount) {
-            const rtPerItem = Math.max(400, Math.min(8000, durationMs / Math.max(1, itemCount)));
+            const rtPerItem = Math.max(400, Math.min(9000, durationMs / Math.max(1, itemCount)));
             if (typeof currentAvg !== 'number' || Number.isNaN(currentAvg) || currentAvg <= 0) {
                 return Math.round(rtPerItem);
             }
@@ -837,6 +861,45 @@
             const minMs = Math.max(2000, targetCount * 750);
             const maxMs = Math.max(9000, targetCount * 2200);
             return Math.round(Math.max(minMs, Math.min(maxMs, totalMs)));
+        }
+
+        function buildSequentialSchedule(items, ruleType) {
+            const n = items.length;
+            const base = Math.max(950, Math.min(3400, state.seqPerItemMs));
+            const ruleMult = ruleType === 'reverse' ? 1.18 : 1.0;
+            const spanLoadMult = 1 + Math.max(0, n - 3) * 0.08;
+
+            return items.map((item, idx) => {
+                let duration = base * ruleMult * spanLoadMult;
+
+                // Seri Pozisyon Etkisi (U-eğrisi): Ortadaki nesnelere ekstra kodlama payı
+                if (n >= 3) {
+                    const center = (n - 1) / 2;
+                    const normDist = Math.abs(idx - center) / center; // 0 = orta, 1 = baş/son
+                    duration += (1 - normDist) * 180;
+                }
+                // İlk kartta dikkati toplama payı
+                if (idx === 0) {
+                    duration += 100;
+                }
+
+                // İsim uzunluğu okuma payı
+                if (item.name.length >= 10) {
+                    duration += 130;
+                } else if (item.name.length >= 7) {
+                    duration += 60;
+                }
+
+                // Anlamsal çakışma: Peş peşe aynı kategoriden nesne gelirse ekstra ayırt etme payı
+                if (idx > 0 && items[idx - 1].cat === item.cat) {
+                    duration += 160;
+                }
+
+                const itemMs = Math.round(Math.max(950, Math.min(3800, duration)));
+                const gapMs = Math.round(Math.max(240, Math.min(480, 220 + (itemMs - 1000) * 0.08 + (ruleType === 'reverse' ? 60 : 0))));
+
+                return { itemMs, gapMs };
+            });
         }
 
         function getEffectiveSpatialMs(itemCount) {
@@ -858,9 +921,8 @@
         const instrTextEl = document.getElementById('instruction-text');
         const ruleBadgeEl = document.getElementById('rule-badge');
         const mainBtn = document.getElementById('main-btn');
-        const memTimerWrapper = document.getElementById('mem-timer-wrapper');
-        const memTimerLabel = document.getElementById('mem-timer-label');
-        const memTimerFill = document.getElementById('mem-timer-fill');
+        const gridQuietTimerEl = document.getElementById('grid-quiet-timer');
+        const gridQuietFillEl = document.getElementById('grid-quiet-fill');
 
         let activeTimeout = null;
         let activeInterval = null;
@@ -871,32 +933,41 @@
             instrTextEl.innerHTML = html;
         }
 
-        function hideMemorizationBar() {
+        function hideQuietTimers() {
             if (timerRafId) {
                 cancelAnimationFrame(timerRafId);
                 timerRafId = null;
             }
-            memTimerWrapper.style.display = 'none';
+            gridQuietTimerEl.classList.remove('visible');
+            gridEl.style.opacity = '1';
+            spatialGridEl.style.opacity = '1';
         }
 
-        function startMemorizationBar(durationMs) {
-            hideMemorizationBar();
+        function startQuietBar(durationMs, { fillEl, showWrapper = false, fadeTarget = null } = {}) {
+            hideQuietTimers();
+            if (!fillEl) return;
+
+            if (showWrapper) {
+                gridQuietTimerEl.classList.add('visible');
+            }
+            fillEl.style.transform = 'scaleX(1)';
+
             const startTime = performance.now();
-            memTimerFill.style.width = '100%';
-            memTimerFill.style.backgroundColor = 'var(--accent)';
-            memTimerLabel.innerText = `${(durationMs / 1000).toFixed(1)} sn`;
-            memTimerWrapper.style.display = 'block';
 
             const tick = (now) => {
                 const elapsed = now - startTime;
                 const remaining = Math.max(0, durationMs - elapsed);
                 const ratio = durationMs > 0 ? (remaining / durationMs) : 0;
 
-                memTimerFill.style.width = `${(ratio * 100).toFixed(1)}%`;
-                memTimerLabel.innerText = `${(remaining / 1000).toFixed(1)} sn`;
+                fillEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
 
-                if (ratio <= 0.3) {
-                    memTimerFill.style.backgroundColor = '#FB923C';
+                if (fadeTarget) {
+                    if (ratio < 0.18) {
+                        const fadeProgress = (0.18 - ratio) / 0.18;
+                        fadeTarget.style.opacity = (1 - fadeProgress * 0.32).toFixed(3);
+                    } else {
+                        fadeTarget.style.opacity = '1';
+                    }
                 }
 
                 if (remaining > 0) {
@@ -918,7 +989,7 @@
                 clearInterval(activeInterval);
                 activeInterval = null;
             }
-            hideMemorizationBar();
+            hideQuietTimers();
             roundToken++;
         }
 
@@ -988,6 +1059,7 @@
             isSpatialActive = false;
             speedStep = 'idle';
             currentRuleType = 'normal';
+            wasSequentialRound = false;
             state.roundsSinceDelayed = 0;
             saveState();
 
@@ -1042,6 +1114,9 @@
         let chosenCards = [];
         let isPazarInput = false;
         let pazarHadMistake = false;
+        let pazarMistakeCount = 0;
+        let pazarHintUsed = false;
+        let wasSequentialRound = false;
         let stepMistakeCount = 0;
         let roundStartTime = 0;
         let currentRuleType = 'normal';
@@ -1112,7 +1187,7 @@
 
         function showBoardForSelection(params, token) {
             if (currentMode !== 'pazar' || token !== roundToken) return;
-            hideMemorizationBar();
+            hideQuietTimers();
             gridEl.innerHTML = '';
             stepMistakeCount = 0;
 
@@ -1142,8 +1217,8 @@
         }
 
         function presentSequentialFlash(items, params, token) {
+            const schedule = buildSequentialSchedule(items, currentRuleType);
             let idx = 0;
-            const perItemMs = Math.max(900, Math.round(params.memorizationMs / items.length));
 
             const showNext = () => {
                 if (currentMode !== 'pazar' || token !== roundToken) return;
@@ -1152,6 +1227,8 @@
                     return;
                 }
                 const item = items[idx];
+                const stepPlan = schedule[idx];
+
                 triggerHaptic('tap');
                 setInstruction(
                     currentRuleType === 'reverse'
@@ -1159,20 +1236,31 @@
                         : `Sırayı aklınızda tutun (Baştan sona sorulacak):`
                 );
                 gridEl.innerHTML = `
-                    <div class="seq-flash-showcase">
+                    <div id="active-seq-card" class="seq-flash-showcase">
                         <div class="seq-flash-step-tag">${idx + 1} / ${items.length}. Nesne</div>
                         <div class="seq-flash-emoji">${item.emoji}</div>
                         <div class="seq-flash-name">${item.name}</div>
+                        <div class="seq-card-progress" aria-hidden="true">
+                            <div id="seq-progress-fill" class="quiet-progress-fill"></div>
+                        </div>
                     </div>
                 `;
-                startMemorizationBar(perItemMs);
+
+                const seqCardEl = document.getElementById('active-seq-card');
+                const seqFillEl = document.getElementById('seq-progress-fill');
+                startQuietBar(stepPlan.itemMs, {
+                    fillEl: seqFillEl,
+                    showWrapper: false,
+                    fadeTarget: seqCardEl
+                });
+
                 idx++;
                 activeTimeout = setTimeout(() => {
                     if (currentMode !== 'pazar' || token !== roundToken) return;
-                    hideMemorizationBar();
+                    hideQuietTimers();
                     gridEl.innerHTML = '';
-                    activeTimeout = setTimeout(showNext, 220);
-                }, perItemMs);
+                    activeTimeout = setTimeout(showNext, stepPlan.gapMs);
+                }, stepPlan.itemMs);
             };
 
             showNext();
@@ -1185,6 +1273,8 @@
             foundItems = [];
             chosenCards = [];
             pazarHadMistake = false;
+            pazarMistakeCount = 0;
+            pazarHintUsed = false;
             stepMistakeCount = 0;
             mainBtn.style.display = 'none';
             seqChainEl.style.display = 'none';
@@ -1192,6 +1282,7 @@
 
             const params = getDifficultyParams(state.level);
             currentRuleType = params.ruleType;
+            wasSequentialRound = params.useSequentialFlash;
             targetItems = pickFreshTargets(params.targetCount);
 
             state.lastSeenPool = [...targetItems];
@@ -1249,7 +1340,11 @@
                         gridEl.appendChild(card);
                     });
 
-                    startMemorizationBar(params.memorizationMs);
+                    startQuietBar(params.memorizationMs, {
+                        fillEl: gridQuietFillEl,
+                        showWrapper: true,
+                        fadeTarget: gridEl
+                    });
 
                     activeTimeout = setTimeout(() => {
                         showBoardForSelection(params, token);
@@ -1292,12 +1387,14 @@
             } else {
                 triggerHaptic('error');
                 pazarHadMistake = true;
+                pazarMistakeCount++;
                 stepMistakeCount++;
                 cardEl.classList.remove('wrong-shake');
                 void cardEl.offsetWidth;
                 cardEl.classList.add('wrong-shake');
 
                 if (isOrdered && stepMistakeCount >= 2) {
+                    pazarHintUsed = true;
                     const expectedId = expectedOrderItems[foundItems.length].id;
                     const hintCard = Array.from(gridEl.querySelectorAll('.item-card')).find(c => c.dataset.id === expectedId);
                     if (hintCard) hintCard.classList.add('hint-pulse');
@@ -1346,24 +1443,74 @@
             state.memorizationMs = Math.max(2000, Math.min(9000, state.memorizationMs + deltaMs));
         }
 
+        function adjustSequentialItemTime(isRoundPerfect, durationMs, itemCount, ruleType, mistakeCount, hintUsed) {
+            const rtPerItem = Math.max(400, Math.min(9000, durationMs / Math.max(1, itemCount)));
+            state.seqAvgItemRtMs = updateAvgPace(state.seqAvgItemRtMs, durationMs, itemCount);
+            const blendedRt = Math.round(rtPerItem * 0.6 + state.seqAvgItemRtMs * 0.4);
+
+            const expectedPace = ruleType === 'reverse' ? 2600 : 2200;
+            const paceRatio = blendedRt / expectedPace;
+
+            let deltaMs = 0;
+
+            if (isRoundPerfect) {
+                state.seqStreakSuccess++;
+                state.seqStreakFail = 0;
+
+                const streakFactor = Math.min(1.5, 1 + Math.max(0, state.seqStreakSuccess - 1) * 0.25);
+
+                if (paceRatio <= 0.72) {
+                    deltaMs = -Math.round(180 * streakFactor);
+                } else if (paceRatio <= 1.05) {
+                    deltaMs = -Math.round(115 * streakFactor);
+                } else if (paceRatio <= 1.35) {
+                    deltaMs = -40;
+                } else {
+                    deltaMs = 0;
+                }
+            } else {
+                state.seqStreakFail++;
+                state.seqStreakSuccess = 0;
+
+                let penaltyMs = 130;
+                if (mistakeCount >= 3 || hintUsed) {
+                    penaltyMs = 290;
+                } else if (mistakeCount === 2) {
+                    penaltyMs = 210;
+                }
+
+                const failBoost = state.seqStreakFail >= 2 ? 1.25 : 1.0;
+                const slowBonus = paceRatio > 1.2 ? 60 : 0;
+                deltaMs = Math.round(penaltyMs * failBoost + slowBonus);
+            }
+
+            deltaMs = Math.max(-280, Math.min(420, deltaMs));
+            state.seqPerItemMs = Math.max(950, Math.min(3400, state.seqPerItemMs + deltaMs));
+        }
+
         function finishPazarRound(isSuccess) {
             isPazarInput = false;
             ruleBadgeEl.style.display = 'none';
             seqChainEl.style.display = 'none';
             const durationMs = roundStartTime > 0 ? Math.max(0, Date.now() - roundStartTime) : 3000;
+            const isPerfect = isSuccess && !pazarHadMistake;
 
             chosenCards.forEach(c => c.classList.remove('chosen'));
             chosenCards = [];
 
-            if (isSuccess && !pazarHadMistake) {
+            if (isPerfect) {
                 triggerHaptic('success');
                 if (targetItems.length > state.maxSpanReached) {
                     state.maxSpanReached = targetItems.length;
                 }
                 state.streakSuccess++;
                 state.streakFail = 0;
-                
-                adjustMemoryTime(true, durationMs, targetItems.length, currentRuleType);
+
+                if (wasSequentialRound) {
+                    adjustSequentialItemTime(true, durationMs, targetItems.length, currentRuleType, 0, false);
+                } else {
+                    adjustMemoryTime(true, durationMs, targetItems.length, currentRuleType);
+                }
 
                 if (state.streakSuccess >= 2) {
                     state.level++;
@@ -1375,8 +1522,12 @@
             } else {
                 state.streakFail++;
                 state.streakSuccess = 0;
-                
-                adjustMemoryTime(false, durationMs, targetItems.length, currentRuleType);
+
+                if (wasSequentialRound) {
+                    adjustSequentialItemTime(false, durationMs, targetItems.length, currentRuleType, pazarMistakeCount, pazarHintUsed);
+                } else {
+                    adjustMemoryTime(false, durationMs, targetItems.length, currentRuleType);
+                }
 
                 if (state.streakFail >= 2 && state.level > 1) {
                     state.level--;
@@ -1392,7 +1543,7 @@
                 }
             });
 
-            recordRoundMetrics(!pazarHadMistake, durationMs);
+            recordRoundMetrics(isPerfect, durationMs);
             mainBtn.innerText = 'Sonraki Tur';
             mainBtn.style.display = 'block';
         }
@@ -1401,6 +1552,7 @@
             clearTimers();
             triggerHaptic('tap');
             currentRuleType = 'delayed';
+            wasSequentialRound = false;
             state.roundsSinceDelayed = 0;
             mainBtn.style.display = 'none';
             seqChainEl.style.display = 'none';
@@ -1593,7 +1745,6 @@
             }
         }
 
-        // Adaptif ve Nesne-Spesifik Mekan (Uzamsal Hafıza) Modu
         let spatialTargetCells = [];
         let spatialAskQueue = [];
         let spatialAskedIndex = 0;
@@ -1682,11 +1833,15 @@
                     }
 
                     setInstruction(`Bu <strong>${sp.itemCount}</strong> nesnenin yerlerini ezberleyin...`);
-                    startMemorizationBar(sp.displayMs);
+                    startQuietBar(sp.displayMs, {
+                        fillEl: gridQuietFillEl,
+                        showWrapper: true,
+                        fadeTarget: spatialGridEl
+                    });
 
                     activeTimeout = setTimeout(() => {
                         if (currentMode !== 'spatial' || token !== roundToken) return;
-                        hideMemorizationBar();
+                        hideQuietTimers();
                         const cells = spatialGridEl.querySelectorAll('.spatial-cell');
                         cells.forEach(c => {
                             c.innerHTML = '<span style="color:#475569; font-size:22px;">?</span>';
@@ -1850,9 +2005,10 @@
         function getActiveMemorySummary() {
             const pazarTargetCount = Math.min(6, 2 + Math.floor((state.level - 1) / 2));
             const pazarMemSec = (getEffectiveMemorizationMs(pazarTargetCount, 'normal') / 1000).toFixed(2);
+            const seqBaseSec = (Math.max(950, Math.min(3400, state.seqPerItemMs)) / 1000).toFixed(2);
             const sp = getSpatialParams();
             const spatialMemSec = (sp.displayMs / 1000).toFixed(2);
-            return { pazarMemSec, spatialMemSec };
+            return { pazarMemSec, seqBaseSec, spatialMemSec };
         }
 
         function toggleReport(show) {
@@ -1883,7 +2039,7 @@
 
             document.getElementById('rep-span').innerText = `${state.maxSpanReached} Nesne (Seviye ${state.level})`;
             document.getElementById('rep-spatial').innerText = `${state.spatialMaxItems} Konum (Seviye ${state.spatialLevel})`;
-            document.getElementById('rep-mem-time').innerText = `Liste: ${mem.pazarMemSec} sn • Mekan: ${mem.spatialMemSec} sn`;
+            document.getElementById('rep-mem-time').innerText = `Liste: ${mem.pazarMemSec} sn • Tek-Tek: ${mem.seqBaseSec} sn • Mekan: ${mem.spatialMemSec} sn`;
             document.getElementById('rep-best-flash').innerText = `${(state.bestFlashMs / 1000).toFixed(2)} sn`;
             document.getElementById('rep-acc-7d').innerText = `%${stats.acc7}`;
             document.getElementById('rep-acc-prev').innerText = stats.accPrev !== null ? `%${stats.accPrev}` : 'Henüz Yok';
@@ -1904,7 +2060,7 @@
             const summary = `📊 Zihin Egzersizi Raporu (${getTodayISO()})\n` +
                 `• Bellek Kapasitesi: ${state.maxSpanReached} Nesne (Seviye ${state.level})\n` +
                 `• Uzamsal Hafıza: ${state.spatialMaxItems} Konum (Seviye ${state.spatialLevel})\n` +
-                `• Aktif Ezberleme Süresi: Liste ${mem.pazarMemSec} sn / Mekan ${mem.spatialMemSec} sn\n` +
+                `• Aktif Ezberleme Süresi: Liste ${mem.pazarMemSec} sn / Tek-Tek ${mem.seqBaseSec} sn/nesne / Mekan ${mem.spatialMemSec} sn\n` +
                 `• En İyi Görsel İşlem Hızı: ${(state.bestFlashMs / 1000).toFixed(2)} sn\n` +
                 `• Son 7 Gün Doğruluk: %${stats.acc7}\n` +
                 `• Ort. Tepki Süresi: ${stats.avgRt7} sn\n` +
