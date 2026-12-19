@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<!-- Zihin Egzersizi - Sürüm: v4.2 -->
-<!-- Taban: v4.1 temiz yapı + v4.0 orijinal 9-Nokta (SPEED_CENTER_PAIRS & 360x360 arena) geri yüklemesi -->
-<!-- Kayıt Anahtarı: zihin_klinik_v4 (v4.0 ve v4.1 verileriyle geriye dönük uyumlu) -->
+<!-- Zihin Egzersizi - Sürüm: v5.0 -->
+<!-- Taban: v4.2 (4 ana mod korundu) + İnce/Smooth rAF Süre Çubuğu (Çok Hafif / Normal / Gizli) + 4 Yeni Bilişsel Modül (Kural Değiştir, Kategori Eşle, Şekil Döndür, Sıra Planla) -->
+<!-- Kayıt Anahtarı: zihin_klinik_v4 (v4.0, v4.1 ve v4.2 verileriyle %100 geriye dönük uyumlu) -->
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0B1120">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Zihin Egzersizi v4.2</title>
+<title>Zihin Egzersizi v5.0</title>
 <style>
   :root {
     --bg: #0B1120;
@@ -49,7 +49,7 @@
   body {
     display: flex;
     justify-content: center;
-    padding: max(10px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+    padding: max(8px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
   }
 
   .app {
@@ -57,41 +57,63 @@
     max-width: 500px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
   }
 
-  /* Sekmeler */
+  /* Sekmeler (2 satır × 4 mod: tümü tek bakışta erişilebilir) */
+  .mode-tabs-wrap {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
   .mode-tabs {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-    background: var(--surface-soft);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 4px;
+    gap: 4px;
+  }
+
+  .tabs-divider {
+    height: 1px;
+    background: rgba(51, 65, 85, 0.55);
+    margin: 0 8px;
   }
 
   .tab-btn {
     border: none;
     background: transparent;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     min-height: 44px;
-    border-radius: 999px;
-    padding: 6px 2px;
+    border-radius: 14px;
+    padding: 4px 2px;
     cursor: pointer;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    transition: background 0.16s ease, color 0.16s ease;
+    gap: 2px;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
     white-space: nowrap;
+    line-height: 1.1;
   }
+
+  .tab-btn .t-ico { font-size: 15px; line-height: 1; }
+  .tab-btn:active { transform: scale(0.96); }
 
   .tab-btn.active {
     background: var(--accent);
     color: var(--accent-dark);
+  }
+
+  .tab-btn.new-mod.active {
+    background: var(--accent-blue);
+    color: #082F49;
   }
 
   /* Durum Çubuğu & Tempo */
@@ -102,8 +124,8 @@
     flex-wrap: wrap;
     gap: 6px;
     padding: 2px 6px 6px;
-    border-bottom: 1px solid rgba(51, 65, 85, 0.75);
-    font-size: 15px;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.72);
+    font-size: 14.5px;
     font-weight: 600;
     color: var(--muted);
   }
@@ -113,20 +135,19 @@
     font-weight: 800;
   }
 
-  .goal-ok {
-    color: #4ADE80 !important;
-  }
+  .goal-ok { color: #4ADE80 !important; }
 
   .tempo-row {
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 8px;
-    padding: 2px 0;
+    padding: 1px 0;
+    flex-wrap: wrap;
   }
 
   .tempo-label {
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     color: var(--dim);
   }
@@ -144,12 +165,13 @@
     border: none;
     background: transparent;
     color: var(--muted);
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
-    padding: 6px 12px;
+    padding: 5px 11px;
     border-radius: 999px;
     cursor: pointer;
-    min-height: 32px;
+    min-height: 30px;
+    transition: background 0.16s ease, color 0.16s ease;
   }
 
   .tempo-btn.active {
@@ -158,43 +180,55 @@
     box-shadow: inset 0 0 0 1px var(--accent);
   }
 
+  .gear-pill {
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   /* Yönerge & Rozet */
   .instruction-wrap {
-    min-height: 58px;
+    min-height: 54px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
     text-align: center;
-    padding: 2px 4px;
+    padding: 1px 4px;
   }
 
   #rule-badge {
     display: none;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 800;
     color: var(--accent-dark);
     background: var(--accent);
     padding: 4px 12px;
     border-radius: 999px;
     letter-spacing: 0.2px;
+    transition: background 0.2s ease, color 0.2s ease;
   }
 
-  #rule-badge.warn {
-    background: #F59E0B;
-    color: #0F172A;
-  }
-
-  #rule-badge.practice {
-    background: #38BDF8;
-    color: #082F49;
-  }
+  #rule-badge.warn { background: #F59E0B; color: #0F172A; }
+  #rule-badge.practice { background: #38BDF8; color: #082F49; }
+  #rule-badge.cat-blue { background: #0284C7; color: #F8FAFC; }
+  #rule-badge.rule-pink { background: #EC4899; color: #FFFFFF; }
+  #rule-badge.rule-green { background: #10B981; color: #052E16; }
 
   #instruction {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 800;
-    line-height: 1.32;
+    line-height: 1.3;
     color: var(--accent);
     margin: 0;
   }
@@ -203,27 +237,65 @@
   #instruction.good { color: #4ADE80; }
   #instruction.soft-warn { color: #FCD34D; }
 
+  /* ===== İNCE & SMOOTH (60fps GPU rAF scaleX) SÜRE ÇUBUĞU ===== */
   #progress-wrap {
     display: none;
-    width: 100%;
-    height: 9px;
-    background: var(--surface);
+    width: calc(100% - 12px);
+    height: 3px;
+    margin: 0 auto;
+    background: rgba(148, 163, 184, 0.13);
     border-radius: 999px;
     overflow: hidden;
-    border: 1px solid var(--border);
+    border: none;
+    opacity: 1;
+    transition: height 0.2s ease, opacity 0.2s ease;
+  }
+
+  #progress-wrap.bar-normal {
+    height: 5px;
+    background: rgba(148, 163, 184, 0.22);
   }
 
   #progress-bar {
     height: 100%;
     width: 100%;
-    background: linear-gradient(90deg, var(--accent), #FDE68A);
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.50);
+    transform: scaleX(1);
     transform-origin: left center;
+    will-change: transform, opacity;
   }
+
+  #progress-wrap.bar-normal #progress-bar {
+    background: rgba(251, 191, 36, 0.85);
+  }
+
+  /* Önizleme çubuğu (Ayarlar/Rapor modalı içinde 3 sn canlı test) */
+  .preview-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(148, 163, 184, 0.13);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 6px 0;
+  }
+  .preview-track.bar-normal { height: 5px; background: rgba(148, 163, 184, 0.22); }
+  .preview-track.bar-hidden { opacity: 0.18; }
+  .preview-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.50);
+    transform: scaleX(1);
+    transform-origin: left center;
+    will-change: transform, opacity;
+  }
+  .preview-track.bar-normal .preview-fill { background: rgba(251, 191, 36, 0.85); }
 
   /* Sahne */
   .stage {
     width: 100%;
-    min-height: 340px;
+    min-height: 330px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -254,7 +326,7 @@
     background: var(--surface);
     border: 2px solid var(--border);
     border-radius: 16px;
-    min-height: 106px;
+    min-height: 104px;
     padding: 12px 6px 10px;
     display: flex;
     flex-direction: column;
@@ -269,13 +341,13 @@
   .item-card.single-card {
     width: 230px;
     min-height: 224px;
-    border-width: 3px;
+    border-width: 2.5px;
     border-radius: 24px;
     border-color: var(--accent);
     background: #1F2A40;
-    box-shadow: 0 10px 28px rgba(251, 191, 36, 0.22);
+    box-shadow: 0 10px 28px rgba(251, 191, 36, 0.20);
     gap: 10px;
-    padding: 20px 12px 16px;
+    padding: 20px 12px 22px;
     cursor: default;
     overflow: hidden;
   }
@@ -283,32 +355,42 @@
   .item-card.single-card .emoji { font-size: 74px; line-height: 1.05; }
   .item-card.single-card .label { font-size: 24px; font-weight: 800; }
 
+  /* Tek tek kartın en altında dikkat dağıtmayan ince çizgi */
   .seq-card-progress {
-    width: 100%;
-    height: 7px;
-    background: #0F172A;
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 8px;
+    height: 2.5px;
+    background: rgba(148, 163, 184, 0.14);
     border-radius: 999px;
     overflow: hidden;
-    margin-top: 6px;
-    border: 1px solid #334155;
+    border: none;
   }
+  .seq-card-progress.bar-normal { height: 4.5px; background: rgba(148, 163, 184, 0.22); }
+  .seq-card-progress.bar-hidden { display: none; }
 
   .seq-card-progress-fill {
     height: 100%;
     width: 100%;
-    background: linear-gradient(90deg, var(--accent), #FDE68A);
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.48);
+    transform: scaleX(1);
+    transform-origin: left center;
+    will-change: transform, opacity;
   }
+  .seq-card-progress.bar-normal .seq-card-progress-fill { background: rgba(251, 191, 36, 0.85); }
 
   .item-card:active { transform: scale(0.96); }
   .item-card.single-card:active { transform: none; }
   .item-card .emoji { font-size: 40px; line-height: 1.1; }
-  .item-card .label { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .item-card .label { font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.2; }
   .item-card.selected,
   .item-card.correct { background: var(--ok-bg); border-color: var(--ok-border); }
   .item-card.preview-target {
     border-color: var(--accent);
     background: #1F2A40;
-    box-shadow: 0 0 12px rgba(251, 191, 36, 0.24);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.22);
     cursor: default;
   }
 
@@ -409,13 +491,7 @@
   .speed-slot.grid-7 { bottom: 14px; left: 50%; transform: translateX(-50%); }
   .speed-slot.grid-8 { bottom: 14px; right: 14px; }
 
-  .speed-distractor {
-    color: #64748B;
-    font-size: 20px;
-    opacity: 0.72;
-    line-height: 1;
-  }
-
+  .speed-distractor { color: #64748B; font-size: 20px; opacity: 0.72; line-height: 1; }
   .speed-slot.clickable {
     cursor: pointer;
     border-style: solid;
@@ -424,21 +500,9 @@
     font-size: 26px;
     font-weight: 700;
   }
-
   .speed-slot.clickable:active { filter: brightness(1.12); }
-
-  .speed-slot.correct {
-    background-color: var(--ok-bg);
-    border-color: var(--ok-border);
-    color: #F8FAFC;
-    border-style: solid;
-  }
-
-  .speed-slot.wrong-shake {
-    background-color: var(--err-bg);
-    border-color: var(--err-border);
-    animation: gentleShake 0.4s ease;
-  }
+  .speed-slot.correct { background-color: var(--ok-bg); border-color: var(--ok-border); color: #F8FAFC; border-style: solid; }
+  .speed-slot.wrong-shake { background-color: var(--err-bg); border-color: var(--err-border); animation: gentleShake 0.4s ease; }
 
   .speed-choice-row {
     display: none;
@@ -448,12 +512,7 @@
     margin: 2px auto 0;
   }
 
-  #speed-retry-wrap {
-    display: none;
-    max-width: 344px;
-    width: 100%;
-    text-align: center;
-  }
+  #speed-retry-wrap { display: none; max-width: 344px; width: 100%; text-align: center; }
 
   .btn-inline-soft {
     background: rgba(148, 163, 184, 0.14);
@@ -469,26 +528,29 @@
 
   /* İpuçları & Sarsılma */
   .item-card.hint-pulse,
-  .spatial-cell.hint-pulse {
+  .spatial-cell.hint-pulse,
+  .rule-opt.hint-pulse,
+  .rot-opt.hint-pulse,
+  .seq-node.hint-pulse {
     border-color: var(--accent) !important;
-    box-shadow: 0 0 16px rgba(251, 191, 36, 0.8);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.85) !important;
     animation: hintGlow 1s ease-in-out infinite;
-    z-index: 3;
+    z-index: 4;
   }
 
   @keyframes hintGlow {
     0%, 100% { border-color: var(--accent); transform: scale(1); }
-    50% { border-color: #FDE68A; transform: scale(1.03); }
+    50% { border-color: #FDE68A; transform: scale(1.04); }
   }
 
   .wrong-shake { animation: gentleShake 0.36s ease-in-out; }
 
   @keyframes gentleShake {
-    0%, 100% { margin-left: 0; }
-    20% { margin-left: -5px; }
-    40% { margin-left: 5px; }
-    60% { margin-left: -3px; }
-    80% { margin-left: 3px; }
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
   }
 
   /* Mekan Modu */
@@ -537,10 +599,9 @@
     font-weight: 800;
     color: var(--text);
   }
+  .spatial-prompt-card .emoji { font-size: 32px; }
 
-  .spatial-prompt-card .emoji { font-size: 34px; }
-
-  /* Işık / Trafik Modu (Yaşlı Dostu) */
+  /* Işık / Trafik Modu */
   .traffic-stage {
     display: none;
     width: 100%;
@@ -549,14 +610,7 @@
     gap: 14px;
   }
 
-  .traffic-legend {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-  }
-
+  .traffic-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
   .legend-pill {
     display: inline-flex;
     align-items: center;
@@ -565,11 +619,10 @@
     border-radius: 999px;
     background: var(--surface-soft);
     border: 1.5px solid var(--border);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 800;
     color: var(--text);
   }
-
   .legend-pill.go { border-color: #22C55E; color: #86EFAC; }
   .legend-pill.wait-red { border-color: #EF4444; color: #FCA5A5; }
   .legend-pill.wait-yellow { border-color: #F59E0B; color: #FDE68A; }
@@ -601,30 +654,9 @@
     color: transparent;
     transition: background 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, transform 0.14s ease, color 0.14s ease;
   }
-
-  .lamp.red.on {
-    background: #EF4444;
-    border-color: #FCA5A5;
-    color: #FFFFFF;
-    box-shadow: 0 0 28px rgba(239, 68, 68, 0.85);
-    transform: scale(1.05);
-  }
-
-  .lamp.yellow.on {
-    background: #F59E0B;
-    border-color: #FDE68A;
-    color: #0F172A;
-    box-shadow: 0 0 28px rgba(245, 158, 11, 0.85);
-    transform: scale(1.05);
-  }
-
-  .lamp.green.on {
-    background: #22C55E;
-    border-color: #86EFAC;
-    color: #052E16;
-    box-shadow: 0 0 28px rgba(34, 197, 94, 0.85);
-    transform: scale(1.05);
-  }
+  .lamp.red.on { background: #EF4444; border-color: #FCA5A5; color: #FFFFFF; box-shadow: 0 0 28px rgba(239, 68, 68, 0.85); transform: scale(1.05); }
+  .lamp.yellow.on { background: #F59E0B; border-color: #FDE68A; color: #0F172A; box-shadow: 0 0 28px rgba(245, 158, 11, 0.85); transform: scale(1.05); }
+  .lamp.green.on { background: #22C55E; border-color: #86EFAC; color: #052E16; box-shadow: 0 0 28px rgba(34, 197, 94, 0.85); transform: scale(1.05); }
 
   .traffic-tap-btn {
     width: 100%;
@@ -640,19 +672,286 @@
     letter-spacing: 0.3px;
     transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
-
   .traffic-tap-btn.idle { background: #131B2C; border-color: #334155; color: #64748B; }
   .traffic-tap-btn.armed { background: var(--surface); border-color: #94A3B8; color: var(--text); }
   .traffic-tap-btn.armed:active { transform: scale(0.97); }
   .traffic-tap-btn.ok-flash { background: var(--ok-bg); border-color: var(--ok-border); color: #FFFFFF; }
   .traffic-tap-btn.warn-flash { background: #7C2D12; border-color: #FDBA74; color: #FFEDD5; }
 
-  .traffic-meta {
+  .traffic-meta { display: flex; gap: 16px; font-size: 14px; font-weight: 700; color: var(--muted); }
+
+  /* ===== YENİ MOD 5: KURAL DEĞİŞTİR (Set-Shifting) ===== */
+  .rule-stage {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .rule-target-card {
+    width: 100%;
+    max-width: 240px;
+    min-height: 120px;
+    background: #131C30;
+    border: 2.5px solid var(--accent-blue);
+    border-radius: 22px;
     display: flex;
-    gap: 16px;
-    font-size: 14px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  .rule-target-tag {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .shape-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 46px;
+  }
+
+  .rule-options {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .rule-options.cols-2 { grid-template-columns: repeat(2, 1fr); max-width: 340px; }
+
+  .rule-opt {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    min-height: 106px;
+    padding: 12px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .rule-opt:active { transform: scale(0.95); }
+  .rule-opt.correct { background: var(--ok-bg); border-color: var(--ok-border); }
+  .rule-opt .opt-sub { font-size: 11.5px; color: var(--dim); font-weight: 700; }
+
+  .rule-switch-flash {
+    animation: switchPop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes switchPop {
+    0% { transform: scale(0.92); opacity: 0.6; }
+    55% { transform: scale(1.06); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ===== YENİ MOD 6: KATEGORİ EŞLE ===== */
+  .cat-header-pill {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 2px solid var(--accent-blue);
+    border-radius: 16px;
+    padding: 10px 18px;
+    margin-bottom: 10px;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  /* ===== YENİ MOD 7: ŞEKİL DÖNDÜR (SVG Mental Rotation) ===== */
+  .rotate-stage {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .rot-ref-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: #131C30;
+    border: 2.5px solid var(--accent-blue);
+    border-radius: 22px;
+    padding: 12px 24px;
+  }
+
+  .rot-ref-box svg {
+    width: 96px;
+    height: 96px;
+    display: block;
+  }
+
+  .rot-ref-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--dim);
+    letter-spacing: 0.3px;
+  }
+
+  .rot-options {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    max-width: 380px;
+  }
+
+  .rot-options.cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 440px;
+  }
+
+  .rot-opt {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    min-height: 112px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .rot-opt:active { transform: scale(0.95); }
+  .rot-opt svg { width: 84px; height: 84px; display: block; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  .rot-opt.correct { background: var(--ok-bg); border-color: var(--ok-border); }
+  .rot-opt.wrong-mark { background: rgba(180, 83, 9, 0.25); border-color: #F59E0B; }
+  .rot-opt .opt-tag { font-size: 11px; font-weight: 700; color: var(--dim); min-height: 14px; }
+
+  /* ===== YENİ MOD 8: SIRA PLANLA (Trail-Making A/B SVG) ===== */
+  .seq-stage {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .seq-cue-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 7px 12px;
+    font-size: 13px;
     font-weight: 700;
     color: var(--muted);
+    width: 100%;
+  }
+
+  .seq-cue-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--dim);
+    border: 1px solid transparent;
+    transition: background 0.18s, color 0.18s, border-color 0.18s;
+  }
+
+  .seq-cue-pill.done { background: rgba(21, 128, 61, 0.45); color: #86EFAC; border-color: rgba(74, 222, 128, 0.4); }
+  .seq-cue-pill.next { background: var(--accent-blue); color: #082F49; font-weight: 900; }
+
+  .seq-arena {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 1 / 1;
+    background: #0F172A;
+    border: 2.5px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+  }
+
+  .seq-trail-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .seq-node {
+    position: absolute;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--surface);
+    border: 2.5px solid #64748B;
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 2;
+    transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+
+  .seq-node.letter-node {
+    border-color: #38BDF8;
+    color: #BAE6FD;
+  }
+
+  .seq-node:active { filter: brightness(1.15); }
+  .seq-node.done {
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+    color: #FFFFFF;
+    opacity: 0.9;
+  }
+
+  .seq-node.wrong-shake {
+    background: var(--err-bg);
+    border-color: var(--err-border);
+    animation: seqShake 0.34s ease;
+  }
+
+  @keyframes seqShake {
+    0%, 100% { margin-left: 0; }
+    25% { margin-left: -6px; }
+    75% { margin-left: 6px; }
+  }
+
+  .seq-node.hint-pulse {
+    animation: seqHintGlow 1s ease-in-out infinite;
+    transform: translate(-50%, -50%);
+  }
+
+  @keyframes seqHintGlow {
+    0%, 100% { border-color: var(--accent); box-shadow: 0 0 10px rgba(251, 191, 36, 0.65); }
+    50% { border-color: #FDE68A; box-shadow: 0 0 24px rgba(251, 191, 36, 0.95); }
   }
 
   /* Kontroller */
@@ -660,44 +959,42 @@
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 9px;
-    margin-top: 4px;
+    gap: 8px;
+    margin-top: 2px;
   }
 
   .btn-primary {
     width: 100%;
-    min-height: 56px;
+    min-height: 54px;
     border: none;
     border-radius: 14px;
     background: var(--accent);
     color: var(--accent-dark);
-    font-size: 19px;
+    font-size: 18.5px;
     font-weight: 900;
     cursor: pointer;
     transition: transform 0.12s ease;
   }
-
   .btn-primary:active { transform: scale(0.98); }
 
   .btn-secondary {
     width: 100%;
-    min-height: 50px;
+    min-height: 48px;
     border: 1.5px solid var(--border);
     border-radius: 14px;
     background: var(--surface-soft);
     color: var(--muted);
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
     transition: transform 0.12s ease;
   }
-
   .btn-secondary:active { transform: scale(0.98); }
 
   .btn-pause {
     display: none;
     width: 100%;
-    min-height: 48px;
+    min-height: 46px;
     border: 1.5px solid #475569;
     border-radius: 14px;
     background: var(--surface-soft);
@@ -708,17 +1005,24 @@
   }
 
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 
   .btn-small {
-    min-height: 44px;
+    min-height: 42px;
     border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    padding: 8px 10px;
+    padding: 6px 8px;
+  }
+
+  .btn-small.active-opt {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #1F2A40;
   }
 
   .btn-small.accent {
@@ -732,21 +1036,21 @@
     background: var(--surface-soft);
     border: 1px solid var(--border);
     border-radius: 18px;
-    padding: 18px 16px;
+    padding: 16px 15px;
     text-align: center;
-    line-height: 1.55;
+    line-height: 1.52;
     color: var(--muted);
-    font-size: 15.5px;
+    font-size: 15px;
   }
 
-  .intro-box .big-icon { font-size: 44px; display: block; margin-bottom: 6px; }
+  .intro-box .big-icon { font-size: 40px; display: block; margin-bottom: 6px; }
   .intro-box strong { color: var(--text); }
   .intro-sub {
     display: block;
-    margin-top: 10px;
-    padding-top: 10px;
+    margin-top: 9px;
+    padding-top: 9px;
     border-top: 1px solid rgba(51, 65, 85, 0.7);
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--dim);
   }
 
@@ -761,7 +1065,6 @@
     justify-content: center;
     padding: 20px;
   }
-
   .pause-overlay.open { display: flex; }
 
   .pause-card {
@@ -776,21 +1079,19 @@
     flex-direction: column;
     gap: 14px;
   }
-
   .pause-card h2 { margin: 0; font-size: 22px; color: var(--accent); }
   .pause-card p { margin: 0; font-size: 15px; color: var(--muted); line-height: 1.45; }
 
-  /* Rapor Modalı */
+  /* Rapor & Ayarlar Modalı */
   .modal-backdrop {
     display: none;
     position: fixed;
     inset: 0;
     background: rgba(2, 6, 23, 0.86);
     z-index: 100;
-    padding: max(16px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+    padding: max(14px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
     overflow-y: auto;
   }
-
   .modal-backdrop.open { display: flex; justify-content: center; align-items: flex-start; }
 
   .modal {
@@ -799,10 +1100,10 @@
     background: #0F172A;
     border: 1px solid var(--border);
     border-radius: 20px;
-    padding: 18px 16px;
+    padding: 18px 15px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 11px;
   }
 
   .modal-head {
@@ -812,8 +1113,7 @@
     border-bottom: 1px solid var(--border);
     padding-bottom: 10px;
   }
-
-  .modal-head h2 { margin: 0; font-size: 17.5px; color: var(--accent); }
+  .modal-head h2 { margin: 0; font-size: 17px; color: var(--accent); }
 
   .close-btn {
     border: 1px solid var(--border);
@@ -827,7 +1127,7 @@
     cursor: pointer;
   }
 
-  #report-content { display: flex; flex-direction: column; gap: 11px; }
+  #report-content { display: flex; flex-direction: column; gap: 10px; }
 
   .report-card {
     background: var(--surface-soft);
@@ -838,25 +1138,23 @@
     flex-direction: column;
     gap: 7px;
   }
-
   .report-card h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 14.5px;
     color: var(--text);
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
   }
-
-  .report-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+  .report-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
 
   .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .metric-box { background: var(--surface); border: 1px solid rgba(51, 65, 85, 0.8); border-radius: 10px; padding: 8px 10px; }
-  .metric-box .m-label { font-size: 11.5px; color: var(--dim); }
-  .metric-box .m-val { font-size: 16px; font-weight: 800; color: var(--accent); margin-top: 2px; }
+  .metric-box .m-label { font-size: 11px; color: var(--dim); }
+  .metric-box .m-val { font-size: 15.5px; font-weight: 800; color: var(--accent); margin-top: 2px; }
 
-  .trend-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 76px; margin-top: 4px; padding-top: 8px; }
+  .trend-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 74px; margin-top: 4px; padding-top: 8px; }
   .t-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
   .t-bar { width: 100%; max-width: 28px; min-height: 4px; background: var(--accent); border-radius: 6px 6px 2px 2px; }
   .t-bar.empty { background: #334155; }
@@ -864,7 +1162,7 @@
 
   .backup-textarea {
     width: 100%;
-    min-height: 92px;
+    min-height: 88px;
     background: #0B1120;
     color: #E2E8F0;
     border: 1px solid var(--border);
@@ -877,29 +1175,41 @@
     -webkit-user-select: text;
   }
 
-  .ver-note { font-size: 12px; color: var(--dim); text-align: center; min-height: 16px; }
+  .ver-note { font-size: 12px; color: var(--dim); text-align: center; min-height: 15px; }
   .ver-note.ok { color: #4ADE80; }
   .ver-note.err { color: #FCA5A5; }
 
   @media (max-width: 360px) {
-    .tab-btn { font-size: 11.5px; gap: 2px; }
-    .item-card { min-height: 96px; }
+    .tab-btn { font-size: 11px; min-height: 42px; }
+    .tab-btn .t-ico { font-size: 14px; }
+    .item-card { min-height: 94px; }
     .item-card .emoji { font-size: 34px; }
     .item-card .label { font-size: 13px; }
     .speed-slot { width: 64px; height: 64px; font-size: 28px; }
     .speed-slot.center-slot { width: 76px; height: 76px; font-size: 32px; }
-    .legend-pill { font-size: 12.5px; padding: 5px 10px; }
+    .seq-node { width: 50px; height: 50px; font-size: 19px; }
+    .rot-opt svg { width: 72px; height: 72px; }
+    .legend-pill { font-size: 12px; padding: 5px 10px; }
   }
 </style>
 </head>
 <body>
 <div class="app">
 
-  <div class="mode-tabs" role="tablist">
-    <button class="tab-btn active" id="tab-pazar" onclick="switchMode('pazar')">🛒 Liste</button>
-    <button class="tab-btn" id="tab-speed" onclick="switchMode('speed')">⚡ 9-Nokta</button>
-    <button class="tab-btn" id="tab-spatial" onclick="switchMode('spatial')">🧭 Mekan</button>
-    <button class="tab-btn" id="tab-traffic" onclick="switchMode('traffic')">🚦 Işık</button>
+  <div class="mode-tabs-wrap">
+    <div class="mode-tabs" role="tablist" aria-label="Temel Egzersizler">
+      <button class="tab-btn active" id="tab-pazar" onclick="switchMode('pazar')"><span class="t-ico">🛒</span><span>Liste</span></button>
+      <button class="tab-btn" id="tab-speed" onclick="switchMode('speed')"><span class="t-ico">⚡</span><span>9-Nokta</span></button>
+      <button class="tab-btn" id="tab-spatial" onclick="switchMode('spatial')"><span class="t-ico">🧭</span><span>Mekan</span></button>
+      <button class="tab-btn" id="tab-traffic" onclick="switchMode('traffic')"><span class="t-ico">🚦</span><span>Işık</span></button>
+    </div>
+    <div class="tabs-divider"></div>
+    <div class="mode-tabs" role="tablist" aria-label="Yeni Bilişsel Egzersizler">
+      <button class="tab-btn new-mod" id="tab-rule" onclick="switchMode('rule')"><span class="t-ico">🔀</span><span>Kural</span></button>
+      <button class="tab-btn new-mod" id="tab-category" onclick="switchMode('category')"><span class="t-ico">🗂️</span><span>Kategori</span></button>
+      <button class="tab-btn new-mod" id="tab-rotate" onclick="switchMode('rotate')"><span class="t-ico">🔄</span><span>Şekil</span></button>
+      <button class="tab-btn new-mod" id="tab-sequence" onclick="switchMode('sequence')"><span class="t-ico">🔢</span><span>Sıra</span></button>
+    </div>
   </div>
 
   <div class="status-bar">
@@ -913,6 +1223,7 @@
       <button class="tempo-btn active" id="tempo-relaxed" onclick="setTempoMode('relaxed')">🐢 Rahat</button>
       <button class="tempo-btn" id="tempo-normal" onclick="setTempoMode('normal')">⚡ Normal</button>
     </div>
+    <button type="button" class="gear-pill" onclick="openReport(true)" title="Görünüm ve Süre Çubuğu Ayarı">⚙️ Bar</button>
   </div>
 
   <div class="instruction-wrap">
@@ -920,10 +1231,12 @@
     <p id="instruction">Hazır olduğunuzda başlayalım.</p>
   </div>
 
+  <!-- Smooth 60fps GPU-composited (scaleX + opacity) ince süre çizgisi -->
   <div id="progress-wrap"><div id="progress-bar"></div></div>
 
   <div class="stage" id="stage">
     <div id="spatial-prompt" class="spatial-prompt-card"></div>
+    <div id="cat-header" class="cat-header-pill"></div>
     <div id="game-grid"></div>
 
     <!-- Mod 2: 9-Nokta (Orijinal v4.0 Çift Görev Arenası) -->
@@ -960,13 +1273,52 @@
       </div>
     </div>
 
+    <!-- Mod 5: Kural Değiştir (Bilişsel Esneklik) -->
+    <div id="rule-stage" class="rule-stage">
+      <div class="rule-target-card">
+        <div class="rule-target-tag">HEDEF KART</div>
+        <div id="rule-target-shapes" class="shape-row"></div>
+      </div>
+      <div id="rule-options" class="rule-options"></div>
+      <div class="traffic-meta">
+        <span id="rule-step-text">0 / 0</span>
+        <span id="rule-score-text">Doğru: 0</span>
+      </div>
+    </div>
+
+    <!-- Mod 7: Şekil Döndür (Görsel-Uzamsal Döndürme) -->
+    <div id="rotate-stage" class="rotate-stage">
+      <div class="rot-ref-box">
+        <div class="rot-ref-label">ÖRNEK ŞEKİL (Döndürülecek)</div>
+        <div id="rot-ref-svg"></div>
+      </div>
+      <div id="rot-options" class="rot-options"></div>
+      <div class="traffic-meta">
+        <span id="rot-step-text">0 / 0</span>
+        <span id="rot-score-text">Doğru: 0</span>
+      </div>
+    </div>
+
+    <!-- Mod 8: Sıra Planla (Trail-Making A / B) -->
+    <div id="seq-stage" class="seq-stage">
+      <div id="seq-cue-bar" class="seq-cue-bar"></div>
+      <div id="seq-arena" class="seq-arena">
+        <svg id="seq-trail-svg" class="seq-trail-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div id="seq-nodes-layer"></div>
+      </div>
+      <div class="traffic-meta">
+        <span id="seq-step-text">Adım: 0 / 0</span>
+        <span id="seq-timer-text">Süre: 0.0 sn</span>
+      </div>
+    </div>
+
     <div id="intro-box" class="intro-box"></div>
   </div>
 
   <div class="controls">
     <button id="main-btn" class="btn-primary" onclick="startCurrentMode()">Başla</button>
     <button id="pause-btn" class="btn-pause" onclick="togglePause(true)">⏸ Duraklat</button>
-    <button id="report-btn" class="btn-secondary" onclick="openReport()">Bilişsel Gelişim Raporu (Aile İçin)</button>
+    <button id="report-btn" class="btn-secondary" onclick="openReport(false)">Bilişsel Gelişim Raporu (Aile İçin)</button>
   </div>
 
 </div>
@@ -981,13 +1333,27 @@
   </div>
 </div>
 
-<!-- Rapor & Yedekleme Modalı -->
+<!-- Rapor & Görünüm Ayarları & Yedekleme Modalı -->
 <div class="modal-backdrop" id="report-modal" onclick="if(event.target===this) closeReport()">
   <div class="modal">
     <div class="modal-head">
-      <h2>📊 Bilişsel Gelişim Raporu (Aile İçin)</h2>
+      <h2>📊 Bilişsel Gelişim Raporu &amp; Ayarlar</h2>
       <button class="close-btn" onclick="closeReport()" aria-label="Kapat">×</button>
     </div>
+
+    <!-- Süre Çubuğu Görünümü & 3 sn Canlı Önizleme -->
+    <div class="report-card" id="bar-settings-card">
+      <h3><span>🎛️ Süre Çubuğu Görünümü</span><span id="bar-mode-label" style="color:var(--accent-blue);font-size:12.5px">Çok Hafif</span></h3>
+      <p>Gösterim süresini gösteren ince çizgi 60fps akıcı animasyonla (GPU) süzülür ve son %18’lik dilimde yanıp sönmeden yumuşakça solar.</p>
+      <div class="btn-row-3">
+        <button type="button" class="btn-small" id="bar-opt-subtle" onclick="setBarStyle('subtle')">Çok Hafif</button>
+        <button type="button" class="btn-small" id="bar-opt-normal" onclick="setBarStyle('normal')">Normal</button>
+        <button type="button" class="btn-small" id="bar-opt-hidden" onclick="setBarStyle('hidden')">Gizli</button>
+      </div>
+      <div class="preview-track" id="preview-track"><div class="preview-fill" id="preview-fill"></div></div>
+      <button type="button" class="btn-small accent" onclick="runBarPreview()">▶ 3 Saniyelik Canlı Önizleme</button>
+    </div>
+
     <div id="report-content"></div>
 
     <div class="report-card">
@@ -1013,15 +1379,26 @@
       <div id="backup-msg" class="ver-note"></div>
     </div>
 
-    <div class="ver-note">Zihin Egzersizi · Sürüm v4.2 (Yerel kayıt: zihin_klinik_v4)</div>
+    <div class="ver-note">Zihin Egzersizi · Sürüm v5.0 (Yerel kayıt: zihin_klinik_v4)</div>
   </div>
 </div>
 
 <script>
-const APP_VERSION = 'v4.2';
+const APP_VERSION = 'v5.0';
 const STORAGE_KEY = 'zihin_klinik_v4';
 const DAILY_GOAL = 10;
-const DELAYED_RECALL_GAP = 1; // Sadece 1 önceki normal Liste turu hatırlatılır
+const DELAYED_RECALL_GAP = 1;
+
+const CATEGORY_LABELS = {
+  meyve: { name: 'Meyveler', emoji: '🍎' },
+  sebze: { name: 'Sebzeler', emoji: '🥕' },
+  yiyecek: { name: 'Yiyecek & İçecek', emoji: '🍞' },
+  doga: { name: 'Doğa', emoji: '🌻' },
+  hayvan: { name: 'Hayvanlar', emoji: '🐱' },
+  giyim: { name: 'Giyim & Aksesuar', emoji: '👓' },
+  ev: { name: 'Ev Eşyaları', emoji: '🔑' },
+  arac: { name: 'Taşıtlar', emoji: '🚗' }
+};
 
 const ITEM_POOL = [
   { id:'elma', emoji:'🍎', label:'Elma', cat:'meyve', grp:'red_round' },
@@ -1124,7 +1501,6 @@ const ITEM_POOL = [
   { id:'bisiklet', emoji:'🚲', label:'Bisiklet', cat:'arac', grp:'bike' }
 ];
 
-// Orijinal v4.0 9-Nokta Merkez Nesne Çiftleri
 const SPEED_CENTER_PAIRS = [
   [{ id: 'cay', name: 'Çay', emoji: '☕' }, { id: 'sut', name: 'Süt', emoji: '🥛' }],
   [{ id: 'kirmizi_elma', name: 'Kırmızı Elma', emoji: '🍎' }, { id: 'yesil_elma', name: 'Yeşil Elma', emoji: '🍏' }],
@@ -1140,6 +1516,62 @@ const SPEED_CENTER_PAIRS = [
   [{ id: 'limon', name: 'Limon', emoji: '🍋' }, { id: 'cilek', name: 'Çilek', emoji: '🍓' }]
 ];
 
+// Kural Değiştir özellikleri (renk, şekil, sayı)
+const RULE_COLORS = [
+  { id: 'red', name: 'Kırmızı', hex: '#F87171', stroke: '#FECACA' },
+  { id: 'blue', name: 'Mavi', hex: '#38BDF8', stroke: '#BAE6FD' },
+  { id: 'green', name: 'Yeşil', hex: '#4ADE80', stroke: '#BBF7D0' },
+  { id: 'amber', name: 'Sarı', hex: '#FBBF24', stroke: '#FEF08A' }
+];
+const RULE_SHAPES = [
+  { id: 'circle', name: 'Daire' },
+  { id: 'square', name: 'Kare' },
+  { id: 'triangle', name: 'Üçgen' },
+  { id: 'star', name: 'Yıldız' }
+];
+
+// Şekil Döndür — Matematiksel olarak ayna simetrisi ve 180° simetrisi OLMAYAN asimetrik SVG şekilleri
+const ROTATE_SHAPES = [
+  {
+    id: 'l_block',
+    name: 'L Blok',
+    path: 'M 28 16 L 48 16 L 48 64 L 76 64 L 76 84 L 28 84 Z',
+    color: '#38BDF8'
+  },
+  {
+    id: 'f_flag',
+    name: 'Bayrak',
+    path: 'M 26 16 L 78 16 L 78 34 L 46 34 L 46 46 L 66 46 L 66 62 L 46 62 L 46 84 L 26 84 Z',
+    color: '#FBBF24'
+  },
+  {
+    id: 'p_key',
+    name: 'Anahtar',
+    path: 'M 28 18 L 72 18 L 72 52 L 48 52 L 48 68 L 62 68 L 62 82 L 28 82 Z',
+    hole: { x: 46, y: 31, w: 12, h: 10 },
+    color: '#4ADE80'
+  },
+  {
+    id: 'bent_arrow',
+    name: 'Köşe Ok',
+    path: 'M 24 80 L 24 32 L 56 32 L 56 16 L 84 42 L 56 68 L 56 50 L 42 50 L 42 80 Z',
+    color: '#F472B6'
+  },
+  {
+    id: 'step_z',
+    name: 'Merdiven',
+    path: 'M 22 20 L 46 20 L 46 46 L 80 46 L 80 64 L 60 64 L 60 80 L 40 80 L 40 64 L 22 64 Z',
+    color: '#A78BFA'
+  },
+  {
+    id: 'hook_j',
+    name: 'Kanca',
+    path: 'M 52 16 L 72 16 L 72 82 L 24 82 L 24 62 L 52 62 L 52 38 L 36 38 L 36 24 L 52 24 Z',
+    color: '#FB923C'
+  }
+];
+
+// DOM Referansları
 const levelValEl = document.getElementById('level-val');
 const todayValEl = document.getElementById('today-val');
 const tempoRowEl = document.getElementById('tempo-row');
@@ -1150,6 +1582,7 @@ const instructionEl = document.getElementById('instruction');
 const progressWrapEl = document.getElementById('progress-wrap');
 const progressBarEl = document.getElementById('progress-bar');
 const spatialPromptEl = document.getElementById('spatial-prompt');
+const catHeaderEl = document.getElementById('cat-header');
 const gridEl = document.getElementById('game-grid');
 const introBoxEl = document.getElementById('intro-box');
 const mainBtn = document.getElementById('main-btn');
@@ -1157,12 +1590,12 @@ const pauseBtn = document.getElementById('pause-btn');
 const pauseOverlayEl = document.getElementById('pause-overlay');
 const pauseMsgEl = document.getElementById('pause-msg');
 
-// 9-Nokta (v4.0) Elemanları
+// 9-Nokta
 const speedWrapEl = document.getElementById('speed-wrap');
 const speedChoicesEl = document.getElementById('speed-choices');
 const speedRetryWrapEl = document.getElementById('speed-retry-wrap');
 
-// Işık Elemanları
+// Işık
 const trafficStageEl = document.getElementById('traffic-stage');
 const trafficLegendEl = document.getElementById('traffic-legend');
 const lampRedEl = document.getElementById('lamp-red');
@@ -1172,12 +1605,38 @@ const trafficTapBtn = document.getElementById('traffic-tap-btn');
 const trafficStepTextEl = document.getElementById('traffic-step-text');
 const trafficScoreTextEl = document.getElementById('traffic-score-text');
 
-// Rapor & Yedek Elemanları
+// Kural Değiştir
+const ruleStageEl = document.getElementById('rule-stage');
+const ruleTargetShapesEl = document.getElementById('rule-target-shapes');
+const ruleOptionsEl = document.getElementById('rule-options');
+const ruleStepTextEl = document.getElementById('rule-step-text');
+const ruleScoreTextEl = document.getElementById('rule-score-text');
+
+// Şekil Döndür
+const rotateStageEl = document.getElementById('rotate-stage');
+const rotRefSvgEl = document.getElementById('rot-ref-svg');
+const rotOptionsEl = document.getElementById('rot-options');
+const rotStepTextEl = document.getElementById('rot-step-text');
+const rotScoreTextEl = document.getElementById('rot-score-text');
+
+// Sıra Planla
+const seqStageEl = document.getElementById('seq-stage');
+const seqCueBarEl = document.getElementById('seq-cue-bar');
+const seqArenaEl = document.getElementById('seq-arena');
+const seqTrailSvgEl = document.getElementById('seq-trail-svg');
+const seqNodesLayerEl = document.getElementById('seq-nodes-layer');
+const seqStepTextEl = document.getElementById('seq-step-text');
+const seqTimerTextEl = document.getElementById('seq-timer-text');
+
+// Modal & Ayarlar
 const reportModalEl = document.getElementById('report-modal');
 const reportContentEl = document.getElementById('report-content');
 const backupTextareaEl = document.getElementById('backup-textarea');
 const backupMsgEl = document.getElementById('backup-msg');
 const waMsgEl = document.getElementById('wa-msg');
+const barModeLabelEl = document.getElementById('bar-mode-label');
+const previewTrackEl = document.getElementById('preview-track');
+const previewFillEl = document.getElementById('preview-fill');
 
 function getLocalDateKey(offsetDays = 0) {
   const d = new Date();
@@ -1195,30 +1654,39 @@ function defaultDayLog() {
     pazarReverseRounds: 0, pazarReverseClean: 0,
     pazarMistakes: 0,
     delayedTotal: 0, delayedCorrect: 0,
-    // 9-Nokta (v4.0 Dual-Task)
     speedRounds: 0, speedCleanRounds: 0, speedMistakes: 0,
     speedRetries: 0, speedFlashMsList: [],
-    // Mekan
     spatialRounds: 0, spatialClean: 0, spatialHits: 0, spatialTotalItems: 0,
-    // Işık
     trafficRounds: 0, trafficGoTotal: 0, trafficHits: 0, trafficOmissions: 0,
-    trafficNoGoTotal: 0, trafficCommissions: 0, trafficRts: []
+    trafficNoGoTotal: 0, trafficCommissions: 0, trafficRts: [],
+    // Yeni 4 modül metrikleri
+    ruleRounds: 0, ruleTotal: 0, ruleCorrect: 0,
+    ruleSwitchTotal: 0, ruleSwitchCorrect: 0, rulePerseveration: 0, ruleRts: [],
+    catRounds: 0, catCleanRounds: 0, catHits: 0, catTotal: 0,
+    catOddTotal: 0, catOddCorrect: 0,
+    rotRounds: 0, rotCleanRounds: 0, rotHits: 0, rotTotal: 0, rotRts: [],
+    seqRounds: 0, seqCleanRounds: 0, seqMistakes: 0, seqTotalSteps: 0,
+    seqTimesMs: [], seqAltTimesMs: []
   };
 }
 
 function defaultState() {
   return {
-    schemaVersion: 4.2,
+    schemaVersion: 5.0,
     tempoMode: 'relaxed',
+    barStyle: 'subtle', // 'subtle' | 'normal' | 'hidden'
     pazarLevel: 1, pazarStreak: 0, pazarMissStreak: 0,
     pazarPaceOffsetMs: 0, seqPerItemMs: 1950,
     pazarCompletedCount: 0, roundsSinceDelayed: 0, pazarHistoryQueue: [],
-    // v4.0 9-Nokta durumu
     flashMs: 1200, bestFlashMs: 1200,
     speedStreakSuccess: 0, speedStreakFail: 0,
-    // Mekan & Işık
     spatialLevel: 1, spatialStreak: 0, spatialMissStreak: 0,
     trafficLevel: 1, trafficStreak: 0, trafficMissStreak: 0,
+    // Yeni 4 modül seviyeleri
+    ruleLevel: 1, ruleStreak: 0, ruleMissStreak: 0,
+    catLevel: 1, catStreak: 0, catMissStreak: 0,
+    rotLevel: 1, rotStreak: 0, rotMissStreak: 0,
+    seqLevel: 1, seqStreak: 0, seqMissStreak: 0,
     goalCelebratedDate: '',
     dailyLogs: {}
   };
@@ -1243,6 +1711,7 @@ function migrateParsedState(rawObj) {
     merged.pazarLevel = clamp(Number(rawObj.level) || 1, 1, 5);
   }
   merged.tempoMode = merged.tempoMode === 'normal' ? 'normal' : 'relaxed';
+  merged.barStyle = ['subtle', 'normal', 'hidden'].includes(merged.barStyle) ? merged.barStyle : 'subtle';
   merged.pazarPaceOffsetMs = clamp(Number(merged.pazarPaceOffsetMs) || 0, -450, 900);
   merged.seqPerItemMs = clamp(Number(merged.seqPerItemMs) || 1950, 1100, 3200);
   merged.flashMs = clamp(Number(merged.flashMs) || 1200, 250, 1500);
@@ -1250,7 +1719,7 @@ function migrateParsedState(rawObj) {
   merged.speedStreakSuccess = Number(merged.speedStreakSuccess) || 0;
   merged.speedStreakFail = Number(merged.speedStreakFail) || 0;
 
-  ['pazarLevel', 'spatialLevel', 'trafficLevel'].forEach(k => {
+  ['pazarLevel', 'spatialLevel', 'trafficLevel', 'ruleLevel', 'catLevel', 'rotLevel', 'seqLevel'].forEach(k => {
     merged[k] = clamp(Number(merged[k]) || 1, 1, 5);
   });
 
@@ -1269,7 +1738,7 @@ function migrateParsedState(rawObj) {
   if (merged.pazarHistoryQueue.length > 1) {
     merged.pazarHistoryQueue = [merged.pazarHistoryQueue[merged.pazarHistoryQueue.length - 1]];
   }
-  merged.schemaVersion = 4.2;
+  merged.schemaVersion = 5.0;
   return merged;
 }
 
@@ -1307,9 +1776,7 @@ function getTodayLogReadOnly() {
   return raw ? Object.assign(defaultDayLog(), raw) : defaultDayLog();
 }
 
-function tempoFactor() {
-  return state.tempoMode === 'normal' ? 0.82 : 1.0;
-}
+function tempoFactor() { return state.tempoMode === 'normal' ? 0.82 : 1.0; }
 
 function setTempoMode(mode) {
   state.tempoMode = mode === 'normal' ? 'normal' : 'relaxed';
@@ -1339,23 +1806,13 @@ function median(values) {
   return s.length % 2 === 1 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
 }
 
-// Capacitor Haptics + Web Vibrate Yedeği
 function triggerHaptic(type) {
   try {
     const capHaptics = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
     if (capHaptics) {
-      if (type === 'ok' && capHaptics.notification) {
-        capHaptics.notification({ type: 'SUCCESS' }).catch(() => {});
-        return;
-      }
-      if (type === 'error' && capHaptics.notification) {
-        capHaptics.notification({ type: 'WARNING' }).catch(() => {});
-        return;
-      }
-      if (capHaptics.impact) {
-        capHaptics.impact({ style: 'LIGHT' }).catch(() => {});
-        return;
-      }
+      if (type === 'ok' && capHaptics.notification) { capHaptics.notification({ type: 'SUCCESS' }).catch(() => {}); return; }
+      if (type === 'error' && capHaptics.notification) { capHaptics.notification({ type: 'WARNING' }).catch(() => {}); return; }
+      if (capHaptics.impact) { capHaptics.impact({ style: 'LIGHT' }).catch(() => {}); return; }
     }
     if (navigator.vibrate) {
       if (type === 'tap') navigator.vibrate(18);
@@ -1365,10 +1822,67 @@ function triggerHaptic(type) {
   } catch (e) {}
 }
 
-// ===== DURAKLATILABİLİR ZAMANLAYICI =====
+// ===== SÜRE ÇUBUĞU GÖRÜNÜM AYARI (Çok Hafif / Normal / Gizli) =====
+function applyBarStyleClasses(wrapEl, isCardBar) {
+  if (!wrapEl) return;
+  wrapEl.classList.remove('bar-normal', 'bar-hidden');
+  if (state.barStyle === 'normal') wrapEl.classList.add('bar-normal');
+  else if (state.barStyle === 'hidden') wrapEl.classList.add('bar-hidden');
+  if (!isCardBar && state.barStyle === 'hidden') {
+    wrapEl.style.display = 'none';
+  }
+}
+
+function updateBarSettingsUI() {
+  const labels = { subtle: 'Çok Hafif (3px)', normal: 'Normal (5px)', hidden: 'Gizli' };
+  barModeLabelEl.textContent = labels[state.barStyle] || 'Çok Hafif (3px)';
+  ['subtle', 'normal', 'hidden'].forEach(k => {
+    const b = document.getElementById('bar-opt-' + k);
+    if (b) b.classList.toggle('active-opt', state.barStyle === k);
+  });
+  previewTrackEl.classList.remove('bar-normal', 'bar-hidden');
+  if (state.barStyle === 'normal') previewTrackEl.classList.add('bar-normal');
+  else if (state.barStyle === 'hidden') previewTrackEl.classList.add('bar-hidden');
+  previewFillEl.style.transform = 'scaleX(1)';
+  previewFillEl.style.opacity = state.barStyle === 'normal' ? '1' : (state.barStyle === 'hidden' ? '0' : '0.88');
+  applyBarStyleClasses(progressWrapEl, false);
+  if (progressState && progressState.isCustom && progressState.fillEl && progressState.fillEl.parentElement) {
+    applyBarStyleClasses(progressState.fillEl.parentElement, true);
+  }
+}
+
+function setBarStyle(style) {
+  state.barStyle = ['subtle', 'normal', 'hidden'].includes(style) ? style : 'subtle';
+  safeSave();
+  updateBarSettingsUI();
+  runBarPreview();
+}
+
+let previewRafId = null;
+function runBarPreview() {
+  if (previewRafId !== null) { cancelAnimationFrame(previewRafId); previewRafId = null; }
+  const start = performance.now();
+  const dur = 3000;
+  const tick = (now) => {
+    const elapsed = now - start;
+    const ratio = clamp(1 - elapsed / dur, 0, 1);
+    previewFillEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    if (state.barStyle === 'hidden') {
+      previewFillEl.style.opacity = '0';
+    } else {
+      const fadeZone = ratio < 0.18 ? (0.20 + 0.80 * (ratio / 0.18)) : 1;
+      previewFillEl.style.opacity = fadeZone.toFixed(3);
+    }
+    if (ratio > 0) previewRafId = requestAnimationFrame(tick);
+    else previewRafId = null;
+  };
+  previewRafId = requestAnimationFrame(tick);
+}
+
+// ===== DURAKLATILABİLİR ZAMANLAYICI & 60FPS rAF SÜRE ÇUBUĞU =====
 let scheduledTasks = [];
 let progressState = null;
-let progressTickId = null;
+let progressRafId = null;
 
 function addTimer(fn, ms, tokenOverride) {
   const tok = tokenOverride !== undefined ? tokenOverride : roundToken;
@@ -1383,61 +1897,96 @@ function addTimer(fn, ms, tokenOverride) {
   return task;
 }
 
+function stopProgressRaf() {
+  if (progressRafId !== null) { cancelAnimationFrame(progressRafId); progressRafId = null; }
+}
+
 function clearTimers() {
   scheduledTasks.forEach(t => { if (t.id !== null) clearTimeout(t.id); });
   scheduledTasks = [];
-  if (progressTickId !== null) { clearInterval(progressTickId); progressTickId = null; }
+  stopProgressRaf();
   progressState = null;
   onPauseResumeRestart = null;
+  stopSeqClock();
+}
+
+function renderProgressFrame(now) {
+  if (!progressState || progressState.token !== roundToken) { hideProgressBar(); return; }
+  if (isPaused) { progressState.lastAt = now; progressRafId = null; return; }
+
+  const dt = Math.max(0, now - progressState.lastAt);
+  progressState.lastAt = now;
+  progressState.remaining = Math.max(0, progressState.remaining - dt);
+  const ratio = clamp(progressState.remaining / progressState.total, 0, 1);
+
+  if (state.barStyle !== 'hidden' && progressState.fillEl) {
+    progressState.fillEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    // Son %18 diliminde yanıp sönmeden yumuşak şeffaflık solması
+    const fadeFactor = ratio < 0.18 ? (0.18 + 0.82 * (ratio / 0.18)) : 1;
+    progressState.fillEl.style.opacity = fadeFactor.toFixed(3);
+  }
+
+  if (progressState.remaining > 0) {
+    progressRafId = requestAnimationFrame(renderProgressFrame);
+  } else {
+    progressRafId = null;
+  }
 }
 
 function startProgressBar(durationMs, token, customFillEl) {
-  if (progressTickId !== null) { clearInterval(progressTickId); progressTickId = null; }
+  stopProgressRaf();
   const targetFill = customFillEl || progressBarEl;
-  if (!customFillEl) progressWrapEl.style.display = 'block';
-  targetFill.style.width = '100%';
+  const wrap = customFillEl ? customFillEl.parentElement : progressWrapEl;
+
+  if (!customFillEl) {
+    applyBarStyleClasses(progressWrapEl, false);
+    progressWrapEl.style.display = state.barStyle === 'hidden' ? 'none' : 'block';
+  } else if (wrap) {
+    applyBarStyleClasses(wrap, true);
+  }
+
+  if (targetFill) {
+    targetFill.style.transform = 'scaleX(1)';
+    targetFill.style.opacity = '1';
+  }
+
   progressState = {
     total: Math.max(1, durationMs),
     remaining: Math.max(1, durationMs),
-    lastAt: Date.now(),
+    lastAt: performance.now(),
     token,
-    fillEl: targetFill
+    fillEl: targetFill,
+    isCustom: Boolean(customFillEl)
   };
-  progressTickId = setInterval(() => {
-    if (!progressState || progressState.token !== roundToken) { hideProgressBar(); return; }
-    if (isPaused) { progressState.lastAt = Date.now(); return; }
-    const now = Date.now();
-    progressState.remaining = Math.max(0, progressState.remaining - (now - progressState.lastAt));
-    progressState.lastAt = now;
-    if (progressState.fillEl) {
-      progressState.fillEl.style.width = ((progressState.remaining / progressState.total) * 100) + '%';
-    }
-    if (progressState.remaining <= 0) {
-      clearInterval(progressTickId);
-      progressTickId = null;
-    }
-  }, 45);
+  progressRafId = requestAnimationFrame(renderProgressFrame);
 }
 
 function hideProgressBar() {
-  if (progressTickId !== null) { clearInterval(progressTickId); progressTickId = null; }
+  stopProgressRaf();
   progressState = null;
   progressWrapEl.style.display = 'none';
-  progressBarEl.style.width = '0%';
+  progressBarEl.style.transform = 'scaleX(0)';
+  progressBarEl.style.opacity = '1';
 }
 
 function togglePause(pause) {
   if (pause && !roundActive) return;
   if (pause && !isPaused) {
     isPaused = true;
-    const now = Date.now();
+    const nowMs = Date.now();
+    const nowPerf = performance.now();
     scheduledTasks.forEach(t => {
       if (t.id !== null) { clearTimeout(t.id); t.id = null; }
-      t.remaining = Math.max(0, t.remaining - (now - t.startedAt));
+      t.remaining = Math.max(0, t.remaining - (nowMs - t.startedAt));
     });
     if (progressState) {
-      progressState.remaining = Math.max(0, progressState.remaining - (now - progressState.lastAt));
-      progressState.lastAt = now;
+      progressState.remaining = Math.max(0, progressState.remaining - (nowPerf - progressState.lastAt));
+      progressState.lastAt = nowPerf;
+      stopProgressRaf();
+    }
+    if (currentMode === 'sequence' && seqRunning) {
+      seqElapsedBeforePause += nowMs - seqStartAt;
+      stopSeqClock();
     }
     pauseMsgEl.textContent = onPauseResumeRestart
       ? 'Devam ettiğinizde bu adım en baştan, rahatça tekrar gösterilecek.'
@@ -1455,13 +2004,20 @@ function togglePause(pause) {
       restartFn();
       return;
     }
-    const now = Date.now();
-    if (progressState) progressState.lastAt = now;
+    const nowMs = Date.now();
+    if (progressState) {
+      progressState.lastAt = performance.now();
+      progressRafId = requestAnimationFrame(renderProgressFrame);
+    }
+    if (currentMode === 'sequence' && seqRunning) {
+      seqStartAt = nowMs;
+      startSeqClock();
+    }
     const pending = scheduledTasks.slice();
     scheduledTasks = [];
     pending.forEach(task => {
       if (task.token !== roundToken) return;
-      task.startedAt = now;
+      task.startedAt = nowMs;
       task.id = setTimeout(() => {
         scheduledTasks = scheduledTasks.filter(x => x !== task);
         if (task.token === roundToken && !isPaused) task.fn();
@@ -1519,6 +2075,10 @@ function updateHeader() {
   if (currentMode === 'speed') lvl = flashToSpeedLevel(state.flashMs);
   else if (currentMode === 'spatial') lvl = state.spatialLevel;
   else if (currentMode === 'traffic') lvl = state.trafficLevel;
+  else if (currentMode === 'rule') lvl = state.ruleLevel;
+  else if (currentMode === 'category') lvl = state.catLevel;
+  else if (currentMode === 'rotate') lvl = state.rotLevel;
+  else if (currentMode === 'sequence') lvl = state.seqLevel;
   levelValEl.textContent = lvl;
   const rounds = getTodayLogReadOnly().totalRounds;
   todayValEl.textContent = `${rounds} / ${DAILY_GOAL} Tur`;
@@ -1539,16 +2099,21 @@ function checkDailyGoalSuffix() {
 function clearStage() {
   gridEl.innerHTML = ''; gridEl.className = ''; gridEl.style.display = 'none';
   spatialPromptEl.innerHTML = ''; spatialPromptEl.style.display = 'none';
+  catHeaderEl.innerHTML = ''; catHeaderEl.style.display = 'none';
   speedWrapEl.style.display = 'none';
   speedChoicesEl.style.display = 'none';
   speedRetryWrapEl.style.display = 'none';
   trafficStageEl.style.display = 'none';
+  ruleStageEl.style.display = 'none';
+  rotateStageEl.style.display = 'none';
+  seqStageEl.style.display = 'none';
   introBoxEl.style.display = 'none';
   hideProgressBar();
   setRuleBadge('');
 }
 
 function clearHintPulses(container) {
+  if (!container) return;
   container.querySelectorAll('.hint-pulse').forEach(el => el.classList.remove('hint-pulse'));
 }
 
@@ -1556,11 +2121,13 @@ function showModeIntro() {
   clearTimers();
   isPaused = false;
   roundActive = false;
+  seqRunning = false;
   roundToken++;
   pauseOverlayEl.classList.remove('open');
   clearStage();
   updateHeader();
   updateTempoUI();
+  updateBarSettingsUI();
   tempoRowEl.style.display = 'flex';
   pauseBtn.style.display = 'none';
   mainBtn.style.display = 'block';
@@ -1577,30 +2144,45 @@ function showModeIntro() {
       : state.pazarLevel === 4
       ? 'Şu an <strong>Seviye 4 (Tek Tek &amp; Ters Sıra)</strong>: 3–4 nesne, arada sondan başa hatırlama.'
       : 'Şu an <strong>Seviye 5 (İleri Tek Tek)</strong>: 4–5 nesne tek tek ve karma ters sıra.';
-    introBoxEl.innerHTML = `<span class="big-icon">🛒</span>Gösterilen nesneleri aklınızda tutun, ardından kartlar arasından seçin. Arada <strong>bir önceki turun</strong> nesnesi de hatırlatılır.<span class="intro-sub">${lvlDesc}<br>Akış: Sev 1 Serbest → Sev 2 Kutucukta Sıralı → Sev 3–5 Tek Tek &amp; Ters Sıra</span>`;
+    introBoxEl.innerHTML = `<span class="big-icon">🛒</span>Gösterilen nesneleri aklınızda tutun, ardından kartlar arasından seçin. Arada <strong>bir önceki turun</strong> nesnesi de hatırlatılır.<span class="intro-sub">${lvlDesc}</span>`;
   } else if (currentMode === 'speed') {
     setInstruction('9-Nokta (Çift Görev)');
-    introBoxEl.innerHTML = `<span class="big-icon">⚡</span>Ortadaki <strong>+</strong> işaretine odaklanın.<br>Kısa bir an ortada bir nesne (ör. ☕/🥛, 🔑/🔒), aynı anda çevredeki bir noktada <strong>🌻 Ayçiçeği</strong> belirir.<span class="intro-sub">Aktif flaş süresi: <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong> · En iyi: <strong>${(state.bestFlashMs / 1000).toFixed(2)} sn</strong><br>Kaçırırsanız tur içinde 1 kez <strong>tekrar göster</strong> hakkınız var.</span>`;
+    introBoxEl.innerHTML = `<span class="big-icon">⚡</span>Ortadaki <strong>+</strong> işaretine odaklanın.<br>Kısa bir an ortada bir nesne (ör. ☕/🥛, 🔑/🔒), aynı anda çevredeki bir noktada <strong>🌻 Ayçiçeği</strong> belirir.<span class="intro-sub">Aktif flaş süresi: <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong> · En iyi: <strong>${(state.bestFlashMs / 1000).toFixed(2)} sn</strong></span>`;
   } else if (currentMode === 'spatial') {
     setInstruction('Mekan ve Yer Hafızası');
-    introBoxEl.innerHTML = `<span class="big-icon">🧭</span>Eşyaların hangi kutuda durduğunu dikkatlice inceleyin. Saklandıktan sonra sorulan eşyanın yerini bulun.<span class="intro-sub">Üstteki Tempo anahtarı inceleme süresini doğrudan rahatlatır.</span>`;
+    introBoxEl.innerHTML = `<span class="big-icon">🧭</span>Eşyaların hangi kutuda durduğunu dikkatlice inceleyin. Saklandıktan sonra sorulan eşyanın yerini bulun.<span class="intro-sub">Süre çubuğu varsayılan olarak <strong>Çok Hafif</strong> modundadır; isterseniz ⚙️ Bar düğmesinden değiştirebilirsiniz.</span>`;
   } else if (currentMode === 'traffic') {
     setInstruction('Trafik / Işık Kuralı');
     const ruleText = state.trafficLevel >= 3
       ? '<strong>🟢 Yeşil (✓)</strong> yandığında düğmeye dokunun.<br><strong>🔴 Kırmızı (✋) veya 🟡 Sarı (⏳)</strong> yandığında bekleyin.'
       : '<strong>🟢 Yeşil (✓)</strong> yandığında düğmeye dokunun.<br><strong>🔴 Kırmızı (✋)</strong> yandığında dokunmadan bekleyin.';
-    const extraNote = state.trafficLevel < 3
-      ? 'Her tur başında puansız 1 <strong>alıştırma ışığı</strong> yanar. 3. seviyeden itibaren sarı ışık da bekleme kuralına eklenir.'
-      : 'Her tur başında puansız 1 <strong>alıştırma ışığı</strong> yanar.';
-    introBoxEl.innerHTML = `<span class="big-icon">🚦</span>${ruleText}<span class="intro-sub">${extraNote}</span>`;
+    introBoxEl.innerHTML = `<span class="big-icon">🚦</span>${ruleText}<span class="intro-sub">Her tur başında puansız 1 <strong>alıştırma ışığı</strong> yanar.</span>`;
+  } else if (currentMode === 'rule') {
+    setInstruction('Kural Değiştir (Esneklik)');
+    const extraRule = state.ruleLevel >= 3 ? '<strong>Renk, Şekil ve Sayı</strong>' : '<strong>Renk ve Şekil</strong>';
+    introBoxEl.innerHTML = `<span class="big-icon">🔀</span>Üstteki rozet aktif kuralı söyler: ${extraRule}.<br>Hedef kartla <strong>yalnızca aktif kuralda</strong> eşleşen seçeneğe dokunun.<span class="intro-sub">Tur içinde kural birkaç kez değişir; değişim uyarısı ekranda açıkça belirir.</span>`;
+  } else if (currentMode === 'category') {
+    setInstruction('Kategori Eşle (Anlamsal Bellek)');
+    introBoxEl.innerHTML = `<span class="big-icon">🗂️</span>98 öğelik nesne havuzundan <strong>aynı gruptakileri</strong> seçin veya ilerleyen seviyelerde <strong>gruba uymayan tek nesneyi</strong> yakalayın.<span class="intro-sub">Süre baskısı yoktur; rahatça düşünüp dokunabilirsiniz.</span>`;
+  } else if (currentMode === 'rotate') {
+    setInstruction('Şekil Döndür (Görsel-Uzamsal)');
+    introBoxEl.innerHTML = `<span class="big-icon">🔄</span>Üstteki şekli zihninizde döndürdüğünüzde hangisi elde edilir?<br>Dikkat: Diğerleri <strong>ters (ayna)</strong> görüntüsüdür.<span class="intro-sub">Doğru seçtiğinizde şekil gerçek açısına dönerek onaylanır.</span>`;
+  } else if (currentMode === 'sequence') {
+    setInstruction('Sıra Planla (Ardışık Planlama)');
+    const desc = state.seqLevel <= 2
+      ? 'Şu an sayıları sırasıyla (veya Seviye 2’de çift/ters sayım) birleştirin.'
+      : 'Şu an <strong>1 → A → 2 → B → 3 → C</strong> şeklinde sayı ve harf dönüşümlü ilerleyin.';
+    introBoxEl.innerHTML = `<span class="big-icon">🔢</span>Düğmeleri doğru sırayla birleştirip çizgiyi tamamlayın.<span class="intro-sub">${desc}<br>Üstteki rehber şerit her adımda kolay takip sağlar.</span>`;
   }
   introBoxEl.style.display = 'block';
 }
 
+const ALL_MODES = ['pazar', 'speed', 'spatial', 'traffic', 'rule', 'category', 'rotate', 'sequence'];
 function switchMode(mode) {
   currentMode = mode;
-  ['pazar', 'speed', 'spatial', 'traffic'].forEach(m => {
-    document.getElementById('tab-' + m).classList.toggle('active', m === mode);
+  ALL_MODES.forEach(m => {
+    const el = document.getElementById('tab-' + m);
+    if (el) el.classList.toggle('active', m === mode);
   });
   showModeIntro();
 }
@@ -1616,11 +2198,17 @@ function startCurrentMode() {
   } else if (currentMode === 'speed') startSpeedRound();
   else if (currentMode === 'spatial') startSpatialRound();
   else if (currentMode === 'traffic') startTrafficRound();
+  else if (currentMode === 'rule') startRuleRound();
+  else if (currentMode === 'category') startCategoryRound();
+  else if (currentMode === 'rotate') startRotateRound();
+  else if (currentMode === 'sequence') startSequenceRound();
 }
 
 function endRoundUI(buttonLabel = 'Sonraki Tur') {
   roundActive = false;
   onPauseResumeRestart = null;
+  seqRunning = false;
+  stopSeqClock();
   pauseBtn.style.display = 'none';
   tempoRowEl.style.display = 'flex';
   mainBtn.textContent = buttonLabel;
@@ -1628,7 +2216,7 @@ function endRoundUI(buttonLabel = 'Sonraki Tur') {
   updateHeader();
 }
 
-// ===== MOD 1: LİSTE (Serbest / Kutucukta Sıralı / Tek Tek Flaş / Ters Sıra) =====
+// ===== MOD 1: LİSTE =====
 let isPazarInput = false, isDelayedMode = false;
 let pazarTargets = [], expectedOrderItems = [], foundItems = [];
 let pazarIsOrdered = false, pazarIsReverse = false, pazarIsOneByOne = false;
@@ -1652,14 +2240,12 @@ function saveLastPazarRound(items) {
   }];
 }
 
-// Orijinal v4.0 uyarlamalı tek tek gösterim süre hesabı
 function buildSequentialSchedule(items, isReverse) {
   const n = items.length;
   const f = tempoFactor();
   const base = clamp(state.seqPerItemMs * f, 1050, 3400);
   const ruleMult = isReverse ? 1.18 : 1.0;
   const spanLoadMult = 1 + Math.max(0, n - 3) * 0.08;
-
   return items.map((item, idx) => {
     let duration = base * ruleMult * spanLoadMult;
     if (n >= 3) {
@@ -1671,7 +2257,6 @@ function buildSequentialSchedule(items, isReverse) {
     if (item.label.length >= 10) duration += 130;
     else if (item.label.length >= 7) duration += 60;
     if (idx > 0 && items[idx - 1].cat === item.cat) duration += 160;
-
     const itemMs = Math.round(clamp(duration, 1050, 3800));
     const gapMs = Math.round(clamp(220 + (itemMs - 1000) * 0.08 + (isReverse ? 60 : 0), 240, 480));
     return { itemMs, gapMs };
@@ -1679,11 +2264,7 @@ function buildSequentialSchedule(items, isReverse) {
 }
 
 function startPazarRound() {
-  clearTimers();
-  const token = ++roundToken;
-  clearStage();
-  mainBtn.style.display = 'none';
-
+  clearTimers(); const token = ++roundToken; clearStage(); mainBtn.style.display = 'none';
   isPazarInput = false; isDelayedMode = false; foundItems = [];
   pazarHadMistake = false; pazarMistakeCount = 0; stepMistakeCount = 0; pazarHintUsed = false;
 
@@ -1692,28 +2273,11 @@ function startPazarRound() {
   let targetCount = 2, gridCount = 6, studyMs = 4800;
   pazarIsOrdered = false; pazarIsReverse = false; pazarIsOneByOne = false;
 
-  if (lvl === 1) {
-    targetCount = 2; gridCount = 6; studyMs = 4800;
-  } else if (lvl === 2) {
-    targetCount = 3; gridCount = 6; studyMs = 5400;
-    pazarIsOrdered = true;
-  } else if (lvl === 3) {
-    targetCount = 3; gridCount = 8; studyMs = 5600;
-    pazarIsOrdered = true;
-    pazarIsOneByOne = Math.random() < 0.55;
-  } else if (lvl === 4) {
-    pazarIsOrdered = true;
-    pazarIsReverse = Math.random() < 0.35;
-    targetCount = pazarIsReverse ? 3 : 4;
-    gridCount = 9; studyMs = 6400;
-    pazarIsOneByOne = Math.random() < 0.75;
-  } else {
-    pazarIsOrdered = true;
-    pazarIsOneByOne = true;
-    pazarIsReverse = Math.random() < 0.45;
-    targetCount = pazarIsReverse ? 4 : (Math.random() < 0.5 ? 4 : 5);
-    gridCount = 9;
-  }
+  if (lvl === 1) { targetCount = 2; gridCount = 6; studyMs = 4800; }
+  else if (lvl === 2) { targetCount = 3; gridCount = 6; studyMs = 5400; pazarIsOrdered = true; }
+  else if (lvl === 3) { targetCount = 3; gridCount = 8; studyMs = 5600; pazarIsOrdered = true; pazarIsOneByOne = Math.random() < 0.55; }
+  else if (lvl === 4) { pazarIsOrdered = true; pazarIsReverse = Math.random() < 0.35; targetCount = pazarIsReverse ? 3 : 4; gridCount = 9; studyMs = 6400; pazarIsOneByOne = Math.random() < 0.75; }
+  else { pazarIsOrdered = true; pazarIsOneByOne = true; pazarIsReverse = Math.random() < 0.45; targetCount = pazarIsReverse ? 4 : (Math.random() < 0.5 ? 4 : 5); gridCount = 9; }
 
   studyMs = clamp(Math.round((studyMs + state.pazarPaceOffsetMs) * f), 3600, 9000);
   pazarTargets = pickUniqueItems(targetCount);
@@ -1722,17 +2286,11 @@ function startPazarRound() {
 
   if (pazarIsOneByOne) {
     const schedule = buildSequentialSchedule(pazarTargets, pazarIsReverse);
-    setRuleBadge(
-      pazarIsReverse ? 'TEK TEK GÖSTERİM · TERS SIRA' : 'TEK TEK GÖSTERİM · İLERİ SIRA',
-      pazarIsReverse ? 'warn' : ''
-    );
-    setInstruction(pazarIsReverse
-      ? 'Nesneler tek tek gelecek. Sonra <strong>sondan başa</strong> seçin.'
-      : 'Nesneler tek tek gelecek. Sırasını aklınızda tutun.');
+    setRuleBadge(pazarIsReverse ? 'TEK TEK GÖSTERİM · TERS SIRA' : 'TEK TEK GÖSTERİM · İLERİ SIRA', pazarIsReverse ? 'warn' : '');
+    setInstruction(pazarIsReverse ? 'Nesneler tek tek gelecek. Sonra <strong>sondan başa</strong> seçin.' : 'Nesneler tek tek gelecek. Sırasını aklınızda tutun.');
     onPauseResumeRestart = () => runPazarOneByOneSequence(0, schedule, boardItems, token);
     addTimer(() => runPazarOneByOneSequence(0, schedule, boardItems, token), 850, token);
   } else {
-    // Sıra rozeti YALNIZCA kart kutucuğunda — üst zincir (#seq-chain) kaldırıldı
     setRuleBadge(pazarIsOrdered ? 'SIRASINI HATIRLAYIN' : 'LİSTEYİ AKLINIZDA TUTUN');
     setInstruction(pazarIsOrdered ? 'Kartların üzerindeki sıra numaralarına dikkat edin.' : 'Bu nesnelere dikkatlice bakın.');
     gridEl.className = 'card-grid';
@@ -1743,26 +2301,15 @@ function startPazarRound() {
       card.innerHTML = `${pazarIsOrdered ? `<div class="order-badge">${i + 1}. Sıra</div>` : ''}<div class="emoji">${it.emoji}</div><div class="label">${it.label}</div>`;
       gridEl.appendChild(card);
     });
-
     onPauseResumeRestart = null;
     startProgressBar(studyMs, token, null);
-    addTimer(() => {
-      if (token !== roundToken) return;
-      hideProgressBar();
-      renderPazarRecallBoard(boardItems);
-    }, studyMs, token);
+    addTimer(() => { if (token !== roundToken) return; hideProgressBar(); renderPazarRecallBoard(boardItems); }, studyMs, token);
   }
 }
 
 function runPazarOneByOneSequence(index, schedule, boardItems, token) {
   if (token !== roundToken) return;
-  if (index >= pazarTargets.length) {
-    onPauseResumeRestart = null;
-    hideProgressBar();
-    renderPazarRecallBoard(boardItems);
-    return;
-  }
-
+  if (index >= pazarTargets.length) { onPauseResumeRestart = null; hideProgressBar(); renderPazarRecallBoard(boardItems); return; }
   onPauseResumeRestart = () => runPazarOneByOneSequence(index, schedule, boardItems, token);
   const it = pazarTargets[index];
   const stepPlan = schedule[index];
@@ -1770,18 +2317,15 @@ function runPazarOneByOneSequence(index, schedule, boardItems, token) {
 
   gridEl.className = 'card-grid single-focus';
   gridEl.style.display = 'flex';
+  const barCls = state.barStyle === 'normal' ? ' bar-normal' : (state.barStyle === 'hidden' ? ' bar-hidden' : '');
   gridEl.innerHTML = `
     <div class="item-card single-card">
       <div class="order-badge">${index + 1} / ${pazarTargets.length}</div>
       <div class="emoji">${it.emoji}</div>
       <div class="label">${it.label}</div>
-      <div class="seq-card-progress"><div id="seq-fill" class="seq-card-progress-fill"></div></div>
+      <div class="seq-card-progress${barCls}"><div id="seq-fill" class="seq-card-progress-fill"></div></div>
     </div>`;
-  setInstruction(
-    pazarIsReverse
-      ? `<strong>${index + 1}.</strong> nesne (sonra ters sırayla seçilecek)`
-      : `<strong>${index + 1}.</strong> nesne (baştan sona)`
-  );
+  setInstruction(pazarIsReverse ? `<strong>${index + 1}.</strong> nesne (sonra ters sırayla seçilecek)` : `<strong>${index + 1}.</strong> nesne (baştan sona)`);
   const seqFillEl = document.getElementById('seq-fill');
   startProgressBar(stepPlan.itemMs, token, seqFillEl);
 
@@ -1794,27 +2338,18 @@ function runPazarOneByOneSequence(index, schedule, boardItems, token) {
 }
 
 function renderPazarRecallBoard(boardItems) {
-  onPauseResumeRestart = null;
-  isPazarInput = true;
+  onPauseResumeRestart = null; isPazarInput = true;
   if (pazarIsOrdered) {
-    setRuleBadge(
-      pazarIsReverse ? `TERS SIRA (${expectedOrderItems.length} → 1)` : `İLERİ SIRA (1 → ${expectedOrderItems.length})`,
-      pazarIsReverse ? 'warn' : ''
-    );
+    setRuleBadge(pazarIsReverse ? `TERS SIRA (${expectedOrderItems.length} → 1)` : `İLERİ SIRA (1 → ${expectedOrderItems.length})`, pazarIsReverse ? 'warn' : '');
     setInstruction(pazarIsReverse ? 'Sondan başa doğru sırayla dokunun.' : 'Gördüğünüz sırayla kartlara dokunun.');
   } else {
     setRuleBadge('SERBEST SIRA');
     setInstruction('Az önce gördüğünüz kartlara dokunun.');
   }
-
-  gridEl.className = 'card-grid';
-  gridEl.style.display = 'grid';
-  gridEl.innerHTML = '';
+  gridEl.className = 'card-grid'; gridEl.style.display = 'grid'; gridEl.innerHTML = '';
   boardItems.forEach(item => {
     const card = document.createElement('div');
-    card.className = 'item-card';
-    card.dataset.id = item.id;
-    card.dataset.cooling = '0';
+    card.className = 'item-card'; card.dataset.id = item.id; card.dataset.cooling = '0';
     card.innerHTML = `<div class="emoji">${item.emoji}</div><div class="label">${item.label}</div>`;
     card.onclick = () => handlePazarClick(item, card);
     gridEl.appendChild(card);
@@ -1824,63 +2359,41 @@ function renderPazarRecallBoard(boardItems) {
 function handlePazarClick(item, cardEl) {
   if (!isPazarInput || isPaused || cardEl.classList.contains('selected') || cardEl.dataset.cooling === '1') return;
   if (isDelayedMode) { handleDelayedClick(item, cardEl); return; }
-
   const isCorrect = pazarIsOrdered
     ? (item.id === expectedOrderItems[foundItems.length].id)
     : (pazarTargets.some(t => t.id === item.id) && !foundItems.some(f => f.id === item.id));
-
   if (isCorrect) {
-    triggerHaptic('ok');
-    clearHintPulses(gridEl);
-    stepMistakeCount = 0;
-    foundItems.push(item);
-
+    triggerHaptic('ok'); clearHintPulses(gridEl); stepMistakeCount = 0; foundItems.push(item);
     cardEl.classList.add('selected');
-    const badge = document.createElement('div');
-    badge.className = 'order-badge';
-    badge.textContent = `${foundItems.length}. Sıra`;
-    cardEl.appendChild(badge);
-
+    const badge = document.createElement('div'); badge.className = 'order-badge'; badge.textContent = `${foundItems.length}. Sıra`; cardEl.appendChild(badge);
     if (foundItems.length === pazarTargets.length) finishPazarRound();
     else if (pazarIsOrdered) setInstruction(`Güzel! Şimdi <strong>${foundItems.length + 1}.</strong> sıradaki kartı seçin.`, 'good');
     else setInstruction(`Harika! ${pazarTargets.length - foundItems.length} kart daha kaldı.`, 'good');
   } else {
-    triggerHaptic('error');
-    pazarHadMistake = true; pazarMistakeCount++; stepMistakeCount++;
+    triggerHaptic('error'); pazarHadMistake = true; pazarMistakeCount++; stepMistakeCount++;
     cardEl.dataset.cooling = '1';
     cardEl.classList.remove('wrong-shake'); void cardEl.offsetWidth; cardEl.classList.add('wrong-shake');
     addTimer(() => { cardEl.dataset.cooling = '0'; }, 550);
-
     if (stepMistakeCount >= 2) {
       pazarHintUsed = true;
-      const expectedItem = pazarIsOrdered
-        ? expectedOrderItems[foundItems.length]
-        : pazarTargets.find(t => !foundItems.some(f => f.id === t.id));
+      const expectedItem = pazarIsOrdered ? expectedOrderItems[foundItems.length] : pazarTargets.find(t => !foundItems.some(f => f.id === t.id));
       if (expectedItem) {
         clearHintPulses(gridEl);
         const hintCard = Array.from(gridEl.querySelectorAll('.item-card')).find(c => c.dataset.id === expectedItem.id);
         if (hintCard) hintCard.classList.add('hint-pulse');
-        setInstruction(pazarIsOrdered
-          ? `İpucu: Sarı çerçeveli karta dokunun (<strong>${foundItems.length + 1}.</strong> sıra).`
-          : 'İpucu: Sarı çerçeveli karta dokunun.', 'soft-warn');
+        setInstruction(pazarIsOrdered ? `İpucu: Sarı çerçeveli karta dokunun (<strong>${foundItems.length + 1}.</strong> sıra).` : 'İpucu: Sarı çerçeveli karta dokunun.', 'soft-warn');
       }
-    } else {
-      setInstruction(pazarIsOrdered ? `Tekrar deneyin (${foundItems.length + 1}. sıra).` : 'Başka bir kart deneyin.', 'soft-warn');
-    }
+    } else setInstruction(pazarIsOrdered ? `Tekrar deneyin (${foundItems.length + 1}. sıra).` : 'Başka bir kart deneyin.', 'soft-warn');
   }
 }
 
 function finishPazarRound() {
-  isPazarInput = false;
-  clearHintPulses(gridEl);
-  setRuleBadge('');
-
+  isPazarInput = false; clearHintPulses(gridEl); setRuleBadge('');
   const log = getTodayLog();
   log.totalRounds++; log.pazarRounds++; log.pazarMistakes += pazarMistakeCount;
   const clean = !pazarHadMistake && !pazarHintUsed;
   if (clean) log.pazarCleanRounds++;
-  if (pazarIsOrdered) { log.pazarSeqRounds++; if (clean) log.pazarSeqClean++; }
-  else { log.pazarFreeRounds++; if (clean) log.pazarFreeClean++; }
+  if (pazarIsOrdered) { log.pazarSeqRounds++; if (clean) log.pazarSeqClean++; } else { log.pazarFreeRounds++; if (clean) log.pazarFreeClean++; }
   if (pazarIsOneByOne) { log.pazarOneByOneRounds++; if (clean) log.pazarOneByOneClean++; }
   if (pazarIsReverse) { log.pazarReverseRounds++; if (clean) log.pazarReverseClean++; }
 
@@ -1889,27 +2402,20 @@ function finishPazarRound() {
     state.pazarStreak++; state.pazarMissStreak = 0;
     state.pazarPaceOffsetMs = clamp(state.pazarPaceOffsetMs - 90, -450, 900);
     if (pazarIsOneByOne) state.seqPerItemMs = clamp(state.seqPerItemMs - 80, 1100, 3200);
-    if (state.pazarStreak >= 2 && state.pazarLevel < 5) {
-      state.pazarLevel++; state.pazarStreak = 0;
-      msg = `Mükemmel! Yeni seviye: Seviye ${state.pazarLevel}`;
-    } else msg = 'Mükemmel! Hepsini doğru hatırladınız.';
+    if (state.pazarStreak >= 2 && state.pazarLevel < 5) { state.pazarLevel++; state.pazarStreak = 0; msg = `Mükemmel! Yeni seviye: Seviye ${state.pazarLevel}`; }
+    else msg = 'Mükemmel! Hepsini doğru hatırladınız.';
   } else {
     state.pazarStreak = 0;
     if (pazarMistakeCount >= 2 || pazarHintUsed) {
       state.pazarMissStreak++;
       state.pazarPaceOffsetMs = clamp(state.pazarPaceOffsetMs + 220, -450, 900);
       if (pazarIsOneByOne) state.seqPerItemMs = clamp(state.seqPerItemMs + 160, 1100, 3200);
-      if (state.pazarMissStreak >= 2 && state.pazarLevel > 1) {
-        state.pazarLevel--; state.pazarMissStreak = 0;
-        msg = `Tempo rahatlatıldı (Seviye ${state.pazarLevel}).`;
-      } else msg = 'Tebrikler, turu tamamladınız.';
+      if (state.pazarMissStreak >= 2 && state.pazarLevel > 1) { state.pazarLevel--; state.pazarMissStreak = 0; msg = `Tempo rahatlatıldı (Seviye ${state.pazarLevel}).`; }
+      else msg = 'Tebrikler, turu tamamladınız.';
     } else msg = 'Harika! Ufak bir düzeltmeyle tamamladınız.';
   }
-
-  state.pazarCompletedCount++;
-  state.roundsSinceDelayed++;
-  saveLastPazarRound(pazarTargets);
-  safeSave();
+  state.pazarCompletedCount++; state.roundsSinceDelayed++;
+  saveLastPazarRound(pazarTargets); safeSave();
   setInstruction(msg + checkDailyGoalSuffix(), 'good');
   endRoundUI('Sonraki Tur');
 }
@@ -1918,22 +2424,16 @@ function startDelayedRecallRound() {
   clearTimers(); ++roundToken; clearStage(); mainBtn.style.display = 'none';
   const lastEntry = state.pazarHistoryQueue[state.pazarHistoryQueue.length - 1];
   if (!lastEntry || !lastEntry.items || !lastEntry.items.length) { startPazarRound(); return; }
-
-  isDelayedMode = true; isPazarInput = true;
-  stepMistakeCount = 0; pazarHadMistake = false; pazarHintUsed = false;
-
+  isDelayedMode = true; isPazarInput = true; stepMistakeCount = 0; pazarHadMistake = false; pazarHintUsed = false;
   const pickedTarget = lastEntry.items[Math.floor(Math.random() * lastEntry.items.length)];
   delayedTargetItem = ITEM_POOL.find(x => x.id === pickedTarget.id) || pickedTarget;
   const options = shuffle([delayedTargetItem].concat(pickUniqueItems(3, lastEntry.items.map(x => x.id))));
-
   setRuleBadge('ÖNCEKİ TUR HATIRLATMASI', 'practice');
   setInstruction('Bir önceki turdaki listede hangisi vardı?');
-  gridEl.className = 'card-grid cols-2';
-  gridEl.style.display = 'grid';
+  gridEl.className = 'card-grid cols-2'; gridEl.style.display = 'grid';
   options.forEach(item => {
     const card = document.createElement('div');
-    card.className = 'item-card';
-    card.dataset.id = item.id; card.dataset.cooling = '0';
+    card.className = 'item-card'; card.dataset.id = item.id; card.dataset.cooling = '0';
     card.innerHTML = `<div class="emoji">${item.emoji}</div><div class="label">${item.label}</div>`;
     card.onclick = () => handlePazarClick(item, card);
     gridEl.appendChild(card);
@@ -1942,20 +2442,15 @@ function startDelayedRecallRound() {
 
 function handleDelayedClick(item, cardEl) {
   if (item.id === delayedTargetItem.id) {
-    triggerHaptic('ok'); clearHintPulses(gridEl);
-    cardEl.classList.add('selected');
+    triggerHaptic('ok'); clearHintPulses(gridEl); cardEl.classList.add('selected');
     isPazarInput = false; isDelayedMode = false;
-    const log = getTodayLog();
-    log.delayedTotal++;
-    if (!pazarHadMistake && !pazarHintUsed) log.delayedCorrect++;
+    const log = getTodayLog(); log.delayedTotal++; if (!pazarHadMistake && !pazarHintUsed) log.delayedCorrect++;
     if (state.pazarHistoryQueue.length) state.pazarHistoryQueue[state.pazarHistoryQueue.length - 1].asked = true;
-    state.roundsSinceDelayed = 0;
-    safeSave();
+    state.roundsSinceDelayed = 0; safeSave();
     setInstruction(`Doğru! Bir önceki turda <strong>${item.label}</strong> vardı.`, 'good');
     endRoundUI('Sonraki Tur');
   } else {
-    triggerHaptic('error'); pazarHadMistake = true; stepMistakeCount++;
-    cardEl.dataset.cooling = '1';
+    triggerHaptic('error'); pazarHadMistake = true; stepMistakeCount++; cardEl.dataset.cooling = '1';
     cardEl.classList.remove('wrong-shake'); void cardEl.offsetWidth; cardEl.classList.add('wrong-shake');
     addTimer(() => { cardEl.dataset.cooling = '0'; }, 550);
     if (stepMistakeCount >= 2) {
@@ -1967,32 +2462,19 @@ function handleDelayedClick(item, cardEl) {
   }
 }
 
-// ===== MOD 2: 9-NOKTA (Orijinal v4.0 Çift Görev Kurgu Geri Yüklemesi) =====
-let speedStep = 'idle';
-let activePair = [];
-let targetCenter = null;
-let targetCorner = 0;
-let activeDistractorSlots = [];
-let speedHadMistake = false;
-let speedRoundMistakeCount = 0;
-let speedRetryUsed = false;
-let speedCenterLocked = false;
-let speedActiveFlashMs = 1200;
+// ===== MOD 2: 9-NOKTA =====
+let speedStep = 'idle', activePair = [], targetCenter = null, targetCorner = 0;
+let activeDistractorSlots = [], speedHadMistake = false, speedRoundMistakeCount = 0;
+let speedRetryUsed = false, speedCenterLocked = false, speedActiveFlashMs = 1200;
 
 function resetSpeedArena() {
   const centerEl = document.getElementById('slot-center');
-  centerEl.innerHTML = '+';
-  centerEl.className = 'speed-slot center-slot';
+  centerEl.innerHTML = '+'; centerEl.className = 'speed-slot center-slot';
   for (let i = 0; i < 9; i++) {
     const s = document.getElementById(`slot-${i}`);
-    if (s) {
-      s.innerHTML = '';
-      s.dataset.cooling = '0';
-      s.className = `speed-slot grid-${i}`;
-    }
+    if (s) { s.innerHTML = ''; s.dataset.cooling = '0'; s.className = `speed-slot grid-${i}`; }
   }
-  speedChoicesEl.style.display = 'none';
-  speedRetryWrapEl.style.display = 'none';
+  speedChoicesEl.style.display = 'none'; speedRetryWrapEl.style.display = 'none';
 }
 
 function getEffectiveFlashMs() {
@@ -2001,44 +2483,30 @@ function getEffectiveFlashMs() {
 }
 
 function startSpeedRound() {
-  clearTimers();
-  const token = ++roundToken;
-  clearStage();
-  mainBtn.style.display = 'none';
+  clearTimers(); const token = ++roundToken; clearStage(); mainBtn.style.display = 'none';
   speedWrapEl.style.display = 'flex';
-
-  speedHadMistake = false;
-  speedRoundMistakeCount = 0;
-  speedRetryUsed = false;
-  speedCenterLocked = false;
-
+  speedHadMistake = false; speedRoundMistakeCount = 0; speedRetryUsed = false; speedCenterLocked = false;
   activePair = SPEED_CENTER_PAIRS[Math.floor(Math.random() * SPEED_CENTER_PAIRS.length)];
   targetCenter = activePair[Math.floor(Math.random() * 2)];
-  const availableGridIndices = [0, 1, 2, 3, 5, 6, 7, 8];
-  targetCorner = availableGridIndices[Math.floor(Math.random() * availableGridIndices.length)];
-
+  const avail = [0, 1, 2, 3, 5, 6, 7, 8];
+  targetCorner = avail[Math.floor(Math.random() * avail.length)];
   speedActiveFlashMs = getEffectiveFlashMs();
   const distractorCount = speedActiveFlashMs <= 650 ? 4 : (speedActiveFlashMs <= 950 ? 2 : 0);
-  activeDistractorSlots = shuffle(availableGridIndices.filter(i => i !== targetCorner)).slice(0, distractorCount);
-
+  activeDistractorSlots = shuffle(avail.filter(i => i !== targetCorner)).slice(0, distractorCount);
   runSpeedFlashSequence(token, true);
 }
 
 function runSpeedFlashSequence(token, withCountdown = false) {
   if (token !== roundToken) return;
-  speedStep = 'idle';
-  speedCenterLocked = false;
-  resetSpeedArena();
+  speedStep = 'idle'; speedCenterLocked = false; resetSpeedArena();
   setRuleBadge(`9-NOKTA · ${(speedActiveFlashMs / 1000).toFixed(2)} SN`);
   onPauseResumeRestart = () => runSpeedFlashSequence(token, false);
 
   const launchFixationAndFlash = () => {
     if (currentMode !== 'speed' || token !== roundToken) return;
     const centerEl = document.getElementById('slot-center');
-    centerEl.innerHTML = '+';
-    centerEl.classList.add('fixation-focus');
+    centerEl.innerHTML = '+'; centerEl.classList.add('fixation-focus');
     setInstruction('Ortadaki <strong>+</strong> işaretine odaklanın...', 'neutral');
-
     addTimer(() => {
       if (currentMode !== 'speed' || token !== roundToken) return;
       centerEl.classList.remove('fixation-focus');
@@ -2049,16 +2517,11 @@ function runSpeedFlashSequence(token, withCountdown = false) {
         const dSlot = document.getElementById(`slot-${idx}`);
         if (dSlot) dSlot.innerHTML = '<span class="speed-distractor">●</span>';
       });
-
       addTimer(() => {
         if (currentMode !== 'speed' || token !== roundToken) return;
         centerEl.innerHTML = '?';
-        for (let i = 0; i < 9; i++) {
-          const s = document.getElementById(`slot-${i}`);
-          if (s) s.innerHTML = '';
-        }
-        onPauseResumeRestart = null;
-        askCenterChoice(token);
+        for (let i = 0; i < 9; i++) { const s = document.getElementById(`slot-${i}`); if (s) s.innerHTML = ''; }
+        onPauseResumeRestart = null; askCenterChoice(token);
       }, speedActiveFlashMs, token);
     }, 900, token);
   };
@@ -2068,70 +2531,42 @@ function runSpeedFlashSequence(token, withCountdown = false) {
     const tick = () => {
       if (currentMode !== 'speed' || token !== roundToken) return;
       const centerEl = document.getElementById('slot-center');
-      if (sec > 0) {
-        centerEl.innerHTML = String(sec);
-        setInstruction('Hazır olun, gözünüz ortada olsun...', 'neutral');
-        sec--;
-        addTimer(tick, 680, token);
-      } else {
-        launchFixationAndFlash();
-      }
+      if (sec > 0) { centerEl.innerHTML = String(sec); setInstruction('Hazır olun, gözünüz ortada olsun...', 'neutral'); sec--; addTimer(tick, 680, token); }
+      else launchFixationAndFlash();
     };
     tick();
-  } else {
-    setInstruction('Hazır olun...', 'neutral');
-    addTimer(launchFixationAndFlash, 450, token);
-  }
+  } else { setInstruction('Hazır olun...', 'neutral'); addTimer(launchFixationAndFlash, 450, token); }
 }
 
 function retrySpeedFlash() {
   if (speedStep !== 'center' || speedRetryUsed || speedCenterLocked || isPaused) return;
-  speedRetryUsed = true;
-  triggerHaptic('tap');
-  clearTimers();
-  const token = ++roundToken;
+  speedRetryUsed = true; triggerHaptic('tap'); clearTimers(); const token = ++roundToken;
   runSpeedFlashSequence(token, false);
 }
 
 function askCenterChoice(token) {
   if (currentMode !== 'speed' || token !== roundToken) return;
-  speedStep = 'center';
-  speedCenterLocked = false;
+  speedStep = 'center'; speedCenterLocked = false;
   setRuleBadge('ADIM 1 / 2 · MERKEZ');
   setInstruction('1. Adım: <strong>Ortada</strong> hangi nesne belirdi?');
-  speedChoicesEl.innerHTML = '';
-  speedChoicesEl.style.display = 'flex';
+  speedChoicesEl.innerHTML = ''; speedChoicesEl.style.display = 'flex';
   speedRetryWrapEl.style.display = speedRetryUsed ? 'none' : 'block';
-
-  const shuffledChoices = shuffle(activePair);
-  shuffledChoices.forEach(item => {
+  shuffle(activePair).forEach(item => {
     const btn = document.createElement('div');
-    btn.className = 'item-card';
-    btn.style.flex = '1';
-    btn.dataset.cooling = '0';
+    btn.className = 'item-card'; btn.style.flex = '1'; btn.dataset.cooling = '0';
     btn.innerHTML = `<div class="emoji">${item.emoji}</div><div class="label">${item.name}</div>`;
     btn.onclick = () => {
       if (speedStep !== 'center' || speedCenterLocked || isPaused || btn.dataset.cooling === '1') return;
       if (item.id === targetCenter.id) {
-        speedCenterLocked = true;
-        speedRetryWrapEl.style.display = 'none';
-        triggerHaptic('ok');
+        speedCenterLocked = true; speedRetryWrapEl.style.display = 'none'; triggerHaptic('ok');
         btn.classList.add('correct');
-        const centerEl = document.getElementById('slot-center');
-        centerEl.innerHTML = targetCenter.emoji;
-        centerEl.classList.add('correct');
+        const centerEl = document.getElementById('slot-center'); centerEl.innerHTML = targetCenter.emoji; centerEl.classList.add('correct');
         addTimer(() => askCornerChoice(token), 360, token);
       } else {
-        triggerHaptic('error');
-        speedHadMistake = true;
-        speedRoundMistakeCount++;
-        btn.dataset.cooling = '1';
+        triggerHaptic('error'); speedHadMistake = true; speedRoundMistakeCount++; btn.dataset.cooling = '1';
         btn.classList.remove('wrong-shake'); void btn.offsetWidth; btn.classList.add('wrong-shake');
         setInstruction('Diğer seçenekti, tekrar dokunun.', 'soft-warn');
-        addTimer(() => {
-          btn.classList.remove('wrong-shake');
-          btn.dataset.cooling = '0';
-        }, 700);
+        addTimer(() => { btn.classList.remove('wrong-shake'); btn.dataset.cooling = '0'; }, 700);
       }
     };
     speedChoicesEl.appendChild(btn);
@@ -2140,87 +2575,45 @@ function askCenterChoice(token) {
 
 function askCornerChoice(token) {
   if (currentMode !== 'speed' || token !== roundToken) return;
-  speedStep = 'corner';
-  speedChoicesEl.style.display = 'none';
-  speedRetryWrapEl.style.display = 'none';
-  setRuleBadge('ADIM 2 / 2 · ÇEVRE');
-  setInstruction('2. Adım: <strong>Ayçiçeği (🌻)</strong> nerede belirdi?');
-  for (let i = 0; i < 9; i++) {
-    const s = document.getElementById(`slot-${i}`);
-    if (s) {
-      s.innerHTML = '?';
-      s.classList.add('clickable');
-    }
-  }
+  speedStep = 'corner'; speedChoicesEl.style.display = 'none'; speedRetryWrapEl.style.display = 'none';
+  setRuleBadge('ADIM 2 / 2 · ÇEVRE'); setInstruction('2. Adım: <strong>Ayçiçeği (🌻)</strong> nerede belirdi?');
+  for (let i = 0; i < 9; i++) { const s = document.getElementById(`slot-${i}`); if (s) { s.innerHTML = '?'; s.classList.add('clickable'); } }
 }
 
 function handleCornerPick(index) {
   if (speedStep !== 'corner' || isPaused) return;
   const slotEl = document.getElementById(`slot-${index}`);
   if (!slotEl || slotEl.dataset.cooling === '1' || slotEl.classList.contains('correct')) return;
-
   if (index === targetCorner) {
-    triggerHaptic('ok');
-    speedStep = 'idle';
-    setRuleBadge('');
-    for (let i = 0; i < 9; i++) {
-      const s = document.getElementById(`slot-${i}`);
-      if (s) {
-        s.classList.remove('clickable');
-        if (i !== index) s.innerHTML = '';
-      }
-    }
-    slotEl.innerHTML = '🌻';
-    slotEl.classList.add('correct');
-
+    triggerHaptic('ok'); speedStep = 'idle'; setRuleBadge('');
+    for (let i = 0; i < 9; i++) { const s = document.getElementById(`slot-${i}`); if (s) { s.classList.remove('clickable'); if (i !== index) s.innerHTML = ''; } }
+    slotEl.innerHTML = '🌻'; slotEl.classList.add('correct');
     const log = getTodayLog();
-    log.totalRounds++;
-    log.speedRounds++;
-    log.speedMistakes += speedRoundMistakeCount;
+    log.totalRounds++; log.speedRounds++; log.speedMistakes += speedRoundMistakeCount;
     if (speedRetryUsed) log.speedRetries++;
     if (!speedHadMistake && !speedRetryUsed) log.speedCleanRounds++;
     log.speedFlashMsList = log.speedFlashMsList.concat([speedActiveFlashMs]).slice(-120);
-
     let msg = '';
     if (!speedHadMistake && !speedRetryUsed) {
-      state.speedStreakSuccess++;
-      state.speedStreakFail = 0;
+      state.speedStreakSuccess++; state.speedStreakFail = 0;
       if (state.speedStreakSuccess >= 2) {
         state.flashMs = Math.max(250, state.flashMs - 120);
         if (state.flashMs < state.bestFlashMs) state.bestFlashMs = state.flashMs;
         state.speedStreakSuccess = 0;
         msg = `Süper hız! Süre <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong> oldu`;
-      } else {
-        msg = 'Harika odaklanma! İkisini de yakaladınız.';
-      }
-    } else if (speedRetryUsed && !speedHadMistake) {
-      msg = 'Güzel! Tekrar bakışta doğru yakaladınız.';
-    } else {
-      state.speedStreakFail++;
-      state.speedStreakSuccess = 0;
-      if (state.speedStreakFail >= 3) {
-        state.flashMs = Math.min(1500, state.flashMs + 150);
-        state.speedStreakFail = 0;
-        msg = `Süre rahatlatıldı: <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong>`;
-      } else {
-        msg = 'Güzel! Yeni tura geçelim.';
-      }
+      } else msg = 'Harika odaklanma! İkisini de yakaladınız.';
+    } else if (speedRetryUsed && !speedHadMistake) msg = 'Güzel! Tekrar bakışta doğru yakaladınız.';
+    else {
+      state.speedStreakFail++; state.speedStreakSuccess = 0;
+      if (state.speedStreakFail >= 3) { state.flashMs = Math.min(1500, state.flashMs + 150); state.speedStreakFail = 0; msg = `Süre rahatlatıldı: <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong>`; }
+      else msg = 'Güzel! Yeni tura geçelim.';
     }
-
-    safeSave();
-    setInstruction(msg + checkDailyGoalSuffix(), 'good');
-    endRoundUI('Sonraki Tur');
+    safeSave(); setInstruction(msg + checkDailyGoalSuffix(), 'good'); endRoundUI('Sonraki Tur');
   } else {
-    triggerHaptic('error');
-    speedHadMistake = true;
-    speedRoundMistakeCount++;
-    slotEl.dataset.cooling = '1';
+    triggerHaptic('error'); speedHadMistake = true; speedRoundMistakeCount++; slotEl.dataset.cooling = '1';
     slotEl.classList.remove('wrong-shake'); void slotEl.offsetWidth; slotEl.classList.add('wrong-shake');
     setInstruction('Burada değildi, başka bir kutucuğa dokunun.', 'soft-warn');
-    addTimer(() => {
-      slotEl.classList.remove('wrong-shake');
-      slotEl.dataset.cooling = '0';
-    }, 700);
+    addTimer(() => { slotEl.classList.remove('wrong-shake'); slotEl.dataset.cooling = '0'; }, 700);
   }
 }
 
@@ -2235,13 +2628,11 @@ function startSpatialRound() {
   const itemCount = lvl === 1 ? 2 : (lvl <= 3 ? 3 : 4);
   const baseStudyMs = lvl === 1 ? 4800 : (lvl <= 3 ? 5800 : 6800);
   const studyMs = Math.round(baseStudyMs * (state.tempoMode === 'relaxed' ? 1.15 : 0.90));
-
   const chosenItems = pickUniqueItems(itemCount);
   const cellIndices = shuffle(Array.from({ length: spatialGridSize }, (_, i) => i)).slice(0, itemCount);
   spatialPlacements = chosenItems.map((it, i) => ({ index: cellIndices[i], item: it }));
   spatialQueryQueue = shuffle(spatialPlacements.slice());
   spatialQueryIdx = 0; spatialItemMisses = 0; spatialRoundMisses = 0; spatialFirstTryHits = 0; spatialInputOpen = false;
-
   gridEl.className = 'spatial-grid'; gridEl.style.display = 'grid';
   for (let i = 0; i < spatialGridSize; i++) {
     const cell = document.createElement('div');
@@ -2250,15 +2641,9 @@ function startSpatialRound() {
     cell.innerHTML = p ? `<div class="emoji">${p.item.emoji}</div><div class="label">${p.item.label}</div>` : `<span class="empty-mark">·</span>`;
     gridEl.appendChild(cell);
   }
-  setRuleBadge('YERLERİNİ AKLINIZDA TUTUN');
-  setInstruction('Eşyaların hangi kutuda olduğuna bakın.');
-  onPauseResumeRestart = null;
-  startProgressBar(studyMs, token, null);
-  addTimer(() => {
-    if (token !== roundToken) return;
-    hideProgressBar();
-    hideSpatialBoard(token);
-  }, studyMs, token);
+  setRuleBadge('YERLERİNİ AKLINIZDA TUTUN'); setInstruction('Eşyaların hangi kutuda olduğuna bakın.');
+  onPauseResumeRestart = null; startProgressBar(studyMs, token, null);
+  addTimer(() => { if (token !== roundToken) return; hideProgressBar(); hideSpatialBoard(token); }, studyMs, token);
 }
 
 function hideSpatialBoard(token) {
@@ -2270,8 +2655,7 @@ function hideSpatialBoard(token) {
     cell.onclick = () => handleSpatialCellClick(i, cell, token);
     gridEl.appendChild(cell);
   }
-  spatialInputOpen = true;
-  askNextSpatialTarget();
+  spatialInputOpen = true; askNextSpatialTarget();
 }
 
 function askNextSpatialTarget() {
@@ -2289,18 +2673,12 @@ function handleSpatialCellClick(idx, cellEl, token) {
   if (idx === target.index) {
     triggerHaptic('ok'); clearHintPulses(gridEl);
     if (spatialItemMisses === 0) spatialFirstTryHits++;
-    cellEl.classList.add('found');
-    cellEl.innerHTML = `<div class="emoji">${target.item.emoji}</div><div class="label">${target.item.label}</div>`;
+    cellEl.classList.add('found'); cellEl.innerHTML = `<div class="emoji">${target.item.emoji}</div><div class="label">${target.item.label}</div>`;
     spatialQueryIdx++;
-    if (spatialQueryIdx >= spatialQueryQueue.length) {
-      spatialInputOpen = false;
-      addTimer(() => finishSpatialRound(token), 500, token);
-    } else {
-      addTimer(() => askNextSpatialTarget(), 500, token);
-    }
+    if (spatialQueryIdx >= spatialQueryQueue.length) { spatialInputOpen = false; addTimer(() => finishSpatialRound(token), 500, token); }
+    else addTimer(() => askNextSpatialTarget(), 500, token);
   } else {
-    triggerHaptic('error'); spatialItemMisses++; spatialRoundMisses++;
-    cellEl.dataset.cooling = '1';
+    triggerHaptic('error'); spatialItemMisses++; spatialRoundMisses++; cellEl.dataset.cooling = '1';
     cellEl.classList.remove('wrong-shake'); void cellEl.offsetWidth; cellEl.classList.add('wrong-shake');
     addTimer(() => { cellEl.dataset.cooling = '0'; }, 550);
     if (spatialItemMisses >= 2) {
@@ -2315,36 +2693,27 @@ function handleSpatialCellClick(idx, cellEl, token) {
 function finishSpatialRound(token) {
   if (token !== roundToken) return;
   spatialPromptEl.style.display = 'none'; setRuleBadge('');
-  const totalItems = spatialQueryQueue.length;
   const clean = spatialRoundMisses === 0;
   const log = getTodayLog();
-  log.totalRounds++; log.spatialRounds++; log.spatialTotalItems += totalItems;
-  log.spatialHits += spatialFirstTryHits;
-  if (clean) log.spatialClean++;
-
+  log.totalRounds++; log.spatialRounds++; log.spatialTotalItems += spatialQueryQueue.length;
+  log.spatialHits += spatialFirstTryHits; if (clean) log.spatialClean++;
   let msg = '';
   if (clean) {
     state.spatialStreak++; state.spatialMissStreak = 0;
-    if (state.spatialStreak >= 2 && state.spatialLevel < 5) {
-      state.spatialLevel++; state.spatialStreak = 0;
-      msg = `Mükemmel! Yeni seviye: Seviye ${state.spatialLevel}`;
-    } else msg = 'Harika! Tüm eşyaların yerini ilk denemede bildiniz.';
+    if (state.spatialStreak >= 2 && state.spatialLevel < 5) { state.spatialLevel++; state.spatialStreak = 0; msg = `Mükemmel! Yeni seviye: Seviye ${state.spatialLevel}`; }
+    else msg = 'Harika! Tüm eşyaların yerini ilk denemede bildiniz.';
   } else {
     state.spatialStreak = 0;
     if (spatialRoundMisses >= 3) {
       state.spatialMissStreak++;
-      if (state.spatialMissStreak >= 2 && state.spatialLevel > 1) {
-        state.spatialLevel--; state.spatialMissStreak = 0;
-        msg = `Tempo rahatlatıldı (Seviye ${state.spatialLevel}).`;
-      } else msg = 'Tebrikler, yerleri tamamladınız.';
+      if (state.spatialMissStreak >= 2 && state.spatialLevel > 1) { state.spatialLevel--; state.spatialMissStreak = 0; msg = `Tempo rahatlatıldı (Seviye ${state.spatialLevel}).`; }
+      else msg = 'Tebrikler, yerleri tamamladınız.';
     } else msg = 'Güzel! Küçük bir düzeltmeyle hepsini buldunuz.';
   }
-  safeSave();
-  setInstruction(msg + checkDailyGoalSuffix(), 'good');
-  endRoundUI('Sonraki Tur');
+  safeSave(); setInstruction(msg + checkDailyGoalSuffix(), 'good'); endRoundUI('Sonraki Tur');
 }
 
-// ===== MOD 4: IŞIK / TRAFİK (Yaşlı Dostu Go/No-Go) =====
+// ===== MOD 4: IŞIK =====
 let trafficSignals = [], trafficIdx = 0, trafficCurrentColor = null;
 let trafficAccepting = false, trafficResponded = false, trafficIsPractice = false;
 let trafficStimulusAt = 0, trafficHits = 0, trafficGoTotal = 0, trafficOmissions = 0;
@@ -2355,207 +2724,750 @@ function renderTrafficLegend(lvl) {
     ? `<span class="legend-pill go">🟢 ✓ DOKUN</span><span class="legend-pill wait-yellow">🟡 ⏳ BEKLE</span><span class="legend-pill wait-red">🔴 ✋ BEKLE</span>`
     : `<span class="legend-pill go">🟢 ✓ DOKUN</span><span class="legend-pill wait-red">🔴 ✋ BEKLE</span>`;
 }
-
 function resetTrafficLamps() {
   lampRedEl.classList.remove('on'); lampRedEl.textContent = '';
   lampYellowEl.classList.remove('on'); lampYellowEl.textContent = '';
   lampGreenEl.classList.remove('on'); lampGreenEl.textContent = '';
-  trafficTapBtn.className = 'traffic-tap-btn idle';
-  trafficTapBtn.textContent = 'HAZIR OLUN';
+  trafficTapBtn.className = 'traffic-tap-btn idle'; trafficTapBtn.textContent = 'HAZIR OLUN';
 }
-
 function startTrafficRound() {
   clearTimers(); const token = ++roundToken; clearStage(); mainBtn.style.display = 'none';
   const lvl = state.trafficLevel;
   const totalCount = lvl >= 3 ? 10 : 8;
   const noGoCount = Math.max(2, Math.round(totalCount * (lvl === 1 ? 0.35 : (lvl <= 3 ? 0.40 : 0.45))));
   const goCount = totalCount - noGoCount;
-
   const list = [];
   for (let i = 0; i < goCount; i++) list.push('green');
   for (let i = 0; i < noGoCount; i++) list.push((lvl >= 3 && i % 2 === 1) ? 'yellow' : 'red');
   trafficSignals = shuffle(list);
   const firstGreenIdx = trafficSignals.indexOf('green');
   if (firstGreenIdx > 0) [trafficSignals[0], trafficSignals[firstGreenIdx]] = [trafficSignals[firstGreenIdx], trafficSignals[0]];
-
   trafficIdx = 0; trafficHits = 0; trafficGoTotal = 0; trafficOmissions = 0;
   trafficNoGoTotal = 0; trafficCommissions = 0; trafficRts = []; trafficCorrectCount = 0;
   trafficCurrentColor = null; trafficAccepting = false; trafficResponded = false; trafficIsPractice = true;
-
-  trafficStageEl.style.display = 'flex';
-  renderTrafficLegend(lvl);
-  resetTrafficLamps();
-  trafficStepTextEl.textContent = 'Alıştırma';
-  trafficScoreTextEl.textContent = 'Doğru: 0';
-  setRuleBadge('ALIŞTIRMA (PUANSIZ)', 'practice');
-  setInstruction('Önce 1 ısınma ışığı geliyor...', 'neutral');
+  trafficStageEl.style.display = 'flex'; renderTrafficLegend(lvl); resetTrafficLamps();
+  trafficStepTextEl.textContent = 'Alıştırma'; trafficScoreTextEl.textContent = 'Doğru: 0';
+  setRuleBadge('ALIŞTIRMA (PUANSIZ)', 'practice'); setInstruction('Önce 1 ısınma ışığı geliyor...', 'neutral');
   onPauseResumeRestart = () => runTrafficPracticeSignal(token);
   addTimer(() => runTrafficPracticeSignal(token), 1000, token);
 }
-
 function runTrafficPracticeSignal(token) {
   if (token !== roundToken) return;
-  resetTrafficLamps();
-  trafficIsPractice = true;
-  trafficCurrentColor = 'green';
-  trafficAccepting = true;
-  trafficResponded = false;
+  resetTrafficLamps(); trafficIsPractice = true; trafficCurrentColor = 'green'; trafficAccepting = true; trafficResponded = false;
   onPauseResumeRestart = () => runTrafficPracticeSignal(token);
-
-  lampGreenEl.classList.add('on');
-  lampGreenEl.textContent = '✓';
-  trafficTapBtn.className = 'traffic-tap-btn armed';
-  trafficTapBtn.textContent = 'YEŞİLSE DOKUN';
-  setRuleBadge('ALIŞTIRMA (PUANSIZ)', 'practice');
-  setInstruction('Yeşil yandı! Alttaki düğmeye dokunun.', 'good');
+  lampGreenEl.classList.add('on'); lampGreenEl.textContent = '✓';
+  trafficTapBtn.className = 'traffic-tap-btn armed'; trafficTapBtn.textContent = 'YEŞİLSE DOKUN';
+  setRuleBadge('ALIŞTIRMA (PUANSIZ)', 'practice'); setInstruction('Yeşil yandı! Alttaki düğmeye dokunun.', 'good');
 }
-
 function showNextTrafficSignal(token) {
   if (token !== roundToken) return;
   if (trafficIdx >= trafficSignals.length) { finishTrafficRound(token); return; }
-
-  trafficIsPractice = false;
-  resetTrafficLamps();
-  trafficCurrentColor = null; trafficAccepting = false; trafficResponded = false;
-
-  const lvl = state.trafficLevel;
-  const f = tempoFactor();
+  trafficIsPractice = false; resetTrafficLamps(); trafficCurrentColor = null; trafficAccepting = false; trafficResponded = false;
+  const lvl = state.trafficLevel, f = tempoFactor();
   const minPause = Math.round(Math.max(850, 1450 - lvl * 110) * f);
   const pauseMs = minPause + Math.floor(Math.random() * 480);
-
   setRuleBadge(lvl >= 3 ? 'YEŞİL: DOKUN · KIRMIZI / SARI: BEKLE' : 'YEŞİL: DOKUN · KIRMIZI: BEKLE');
   setInstruction('Bekleyin, ışık birazdan yanacak...', 'neutral');
   trafficStepTextEl.textContent = `${trafficIdx + 1} / ${trafficSignals.length}`;
   onPauseResumeRestart = () => showNextTrafficSignal(token);
-
   addTimer(() => {
     if (token !== roundToken) return;
     const color = trafficSignals[trafficIdx];
-    trafficCurrentColor = color;
-    trafficAccepting = true;
-    trafficResponded = false;
-    trafficStimulusAt = Date.now();
+    trafficCurrentColor = color; trafficAccepting = true; trafficResponded = false; trafficStimulusAt = Date.now();
     onPauseResumeRestart = () => showNextTrafficSignal(token);
-
     const goBaseTable = { 1: 4500, 2: 4100, 3: 3700, 4: 3250, 5: 2800 };
     const noGoBaseTable = { 1: 2600, 2: 2450, 3: 2300, 4: 2150, 5: 2000 };
     const goWindowMs = clamp(Math.round((goBaseTable[lvl] || 3700) * f), 2200, 5000);
     const noGoWindowMs = clamp(Math.round((noGoBaseTable[lvl] || 2300) * f), 1700, 3000);
-
-    // Tüm aktif ışıklarda sabit metin (cevabı ele vermez)
-    trafficTapBtn.className = 'traffic-tap-btn armed';
-    trafficTapBtn.textContent = 'YEŞİLSE DOKUN';
-
+    trafficTapBtn.className = 'traffic-tap-btn armed'; trafficTapBtn.textContent = 'YEŞİLSE DOKUN';
     if (color === 'green') {
-      trafficGoTotal++;
-      lampGreenEl.classList.add('on');
-      lampGreenEl.textContent = '✓';
+      trafficGoTotal++; lampGreenEl.classList.add('on'); lampGreenEl.textContent = '✓';
       setInstruction('YEŞİL! Şimdi düğmeye dokunun.', 'good');
       startProgressBar(goWindowMs, token, null);
       addTimer(() => {
         if (token !== roundToken || trafficResponded) return;
         trafficAccepting = false; trafficOmissions++; hideProgressBar();
-        trafficTapBtn.className = 'traffic-tap-btn idle';
-        trafficTapBtn.textContent = 'SÜRE DOLDU';
-        setInstruction('Süre doldu, sorun değil.', 'soft-warn');
-        trafficIdx++;
-        onPauseResumeRestart = null;
+        trafficTapBtn.className = 'traffic-tap-btn idle'; trafficTapBtn.textContent = 'SÜRE DOLDU';
+        setInstruction('Süre doldu, sorun değil.', 'soft-warn'); trafficIdx++; onPauseResumeRestart = null;
         addTimer(() => showNextTrafficSignal(token), 1450, token);
       }, goWindowMs, token);
     } else {
       trafficNoGoTotal++;
-      if (color === 'yellow') {
-        lampYellowEl.classList.add('on');
-        lampYellowEl.textContent = '⏳';
-        setInstruction('SARI! Dokunmadan bekleyin.', 'soft-warn');
-      } else {
-        lampRedEl.classList.add('on');
-        lampRedEl.textContent = '✋';
-        setInstruction('KIRMIZI! Bekleyin, dokunmayın.', 'soft-warn');
-      }
+      if (color === 'yellow') { lampYellowEl.classList.add('on'); lampYellowEl.textContent = '⏳'; setInstruction('SARI! Dokunmadan bekleyin.', 'soft-warn'); }
+      else { lampRedEl.classList.add('on'); lampRedEl.textContent = '✋'; setInstruction('KIRMIZI! Bekleyin, dokunmayın.', 'soft-warn'); }
       startProgressBar(noGoWindowMs, token, null);
       addTimer(() => {
         if (token !== roundToken || trafficResponded) return;
-        trafficAccepting = false; trafficCorrectCount++;
-        trafficScoreTextEl.textContent = `Doğru: ${trafficCorrectCount}`;
+        trafficAccepting = false; trafficCorrectCount++; trafficScoreTextEl.textContent = `Doğru: ${trafficCorrectCount}`;
         hideProgressBar(); triggerHaptic('ok');
-        trafficTapBtn.className = 'traffic-tap-btn ok-flash';
-        trafficTapBtn.textContent = '✓ GÜZEL BEKLEDİNİZ';
-        setInstruction('Harika beklediniz!', 'good');
-        trafficIdx++;
-        onPauseResumeRestart = null;
+        trafficTapBtn.className = 'traffic-tap-btn ok-flash'; trafficTapBtn.textContent = '✓ GÜZEL BEKLEDİNİZ';
+        setInstruction('Harika beklediniz!', 'good'); trafficIdx++; onPauseResumeRestart = null;
         addTimer(() => showNextTrafficSignal(token), 1450, token);
       }, noGoWindowMs, token);
     }
   }, pauseMs, token);
 }
-
 function handleTrafficTap() {
   if (!trafficAccepting || trafficResponded || isPaused) return;
-  const token = roundToken;
-  trafficResponded = true;
-  trafficAccepting = false;
-  hideProgressBar();
-  onPauseResumeRestart = null;
-
+  const token = roundToken; trafficResponded = true; trafficAccepting = false; hideProgressBar(); onPauseResumeRestart = null;
   if (trafficIsPractice) {
-    triggerHaptic('ok');
-    trafficTapBtn.className = 'traffic-tap-btn ok-flash';
-    trafficTapBtn.textContent = '✓ HARİKA!';
+    triggerHaptic('ok'); trafficTapBtn.className = 'traffic-tap-btn ok-flash'; trafficTapBtn.textContent = '✓ HARİKA!';
     setInstruction('Alıştırma tamam! Şimdi gerçek tur başlıyor.', 'good');
-    addTimer(() => { if (token === roundToken) showNextTrafficSignal(token); }, 1400, token);
-    return;
+    addTimer(() => { if (token === roundToken) showNextTrafficSignal(token); }, 1400, token); return;
   }
-
   if (trafficCurrentColor === 'green') {
-    triggerHaptic('ok');
-    trafficHits++; trafficCorrectCount++;
-    trafficRts.push(Date.now() - trafficStimulusAt);
-    trafficTapBtn.className = 'traffic-tap-btn ok-flash';
-    trafficTapBtn.textContent = '✓ DOĞRU!';
-    trafficScoreTextEl.textContent = `Doğru: ${trafficCorrectCount}`;
-    setInstruction('Güzel! Zamanında dokundunuz.', 'good');
+    triggerHaptic('ok'); trafficHits++; trafficCorrectCount++; trafficRts.push(Date.now() - trafficStimulusAt);
+    trafficTapBtn.className = 'traffic-tap-btn ok-flash'; trafficTapBtn.textContent = '✓ DOĞRU!';
+    trafficScoreTextEl.textContent = `Doğru: ${trafficCorrectCount}`; setInstruction('Güzel! Zamanında dokundunuz.', 'good');
   } else {
-    triggerHaptic('error');
-    trafficCommissions++;
-    trafficTapBtn.className = 'traffic-tap-btn warn-flash wrong-shake';
-    trafficTapBtn.textContent = '✋ BEKLEMELİYDİK';
+    triggerHaptic('error'); trafficCommissions++;
+    trafficTapBtn.className = 'traffic-tap-btn warn-flash wrong-shake'; trafficTapBtn.textContent = '✋ BEKLEMELİYDİK';
     setInstruction(trafficCurrentColor === 'yellow' ? 'Sarıda dokunmadan bekliyoruz.' : 'Kırmızıda dokunmadan bekliyoruz.', 'soft-warn');
   }
-  trafficIdx++;
-  addTimer(() => { if (token === roundToken) showNextTrafficSignal(token); }, 1450, token);
+  trafficIdx++; addTimer(() => { if (token === roundToken) showNextTrafficSignal(token); }, 1450, token);
 }
-
 function finishTrafficRound(token) {
   if (token !== roundToken) return;
   resetTrafficLamps(); hideProgressBar(); setRuleBadge('');
-  const total = trafficSignals.length;
-  const log = getTodayLog();
+  const total = trafficSignals.length, log = getTodayLog();
   log.totalRounds++; log.trafficRounds++;
   log.trafficGoTotal += trafficGoTotal; log.trafficHits += trafficHits; log.trafficOmissions += trafficOmissions;
   log.trafficNoGoTotal += trafficNoGoTotal; log.trafficCommissions += trafficCommissions;
   log.trafficRts = log.trafficRts.concat(trafficRts).slice(-120);
-
-  const accuracy = total > 0 ? trafficCorrectCount / total : 0;
-  let msg = '';
+  const accuracy = total > 0 ? trafficCorrectCount / total : 0; let msg = '';
   if (accuracy >= 0.875 && trafficCommissions === 0) {
     state.trafficStreak++; state.trafficMissStreak = 0;
-    if (state.trafficStreak >= 2 && state.trafficLevel < 5) {
-      state.trafficLevel++; state.trafficStreak = 0;
-      msg = `Tebrikler! Yeni seviye: Seviye ${state.trafficLevel}`;
-    }
+    if (state.trafficStreak >= 2 && state.trafficLevel < 5) { state.trafficLevel++; state.trafficStreak = 0; msg = `Tebrikler! Yeni seviye: Seviye ${state.trafficLevel}`; }
   } else if (trafficCommissions >= 2 || accuracy < 0.6) {
     state.trafficStreak = 0; state.trafficMissStreak++;
-    if (state.trafficMissStreak >= 2 && state.trafficLevel > 1) {
-      state.trafficLevel--; state.trafficMissStreak = 0;
-      msg = `Tempo rahatlatıldı (Seviye ${state.trafficLevel}).`;
-    }
+    if (state.trafficMissStreak >= 2 && state.trafficLevel > 1) { state.trafficLevel--; state.trafficMissStreak = 0; msg = `Tempo rahatlatıldı (Seviye ${state.trafficLevel}).`; }
   }
   safeSave();
   const medRt = median(trafficRts);
   if (!msg) msg = `Tebrikler! ${trafficCorrectCount}/${total} doğru${medRt ? ` · Medyan tepki: ${(medRt / 1000).toFixed(2)} sn` : ''}`;
+  setInstruction(msg + checkDailyGoalSuffix(), 'good'); endRoundUI('Sonraki Tur');
+}
+
+// ===== YENİ MOD 5: KURAL DEĞİŞTİR (Set-Shifting / Cognitive Flexibility) =====
+let ruleTrials = [], ruleIdx = 0, ruleActiveDim = 'color', rulePrevDim = null;
+let ruleCorrectCount = 0, ruleSwitchTotal = 0, ruleSwitchCorrect = 0, rulePerseveration = 0;
+let ruleRoundRts = [], ruleStimulusAt = 0, ruleMisses = 0, ruleAccepting = false;
+
+function renderMiniShapeSvg(shapeId, colorObj, size = 34) {
+  const f = colorObj.hex, s = colorObj.stroke;
+  if (shapeId === 'circle') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="${f}" stroke="${s}" stroke-width="2.5"/></svg>`;
+  }
+  if (shapeId === 'square') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="6" fill="${f}" stroke="${s}" stroke-width="2.5"/></svg>`;
+  }
+  if (shapeId === 'triangle') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40"><polygon points="20,4 36,34 4,34" fill="${f}" stroke="${s}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40"><polygon points="20,3 25,14 37,15 28,23 30.5,35 20,29 9.5,35 12,23 3,15 15,14" fill="${f}" stroke="${s}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+
+function renderCardShapes(card, size = 30) {
+  let out = '';
+  for (let i = 0; i < card.count; i++) out += renderMiniShapeSvg(card.shape.id, card.color, size);
+  return out;
+}
+
+function buildRuleDeck(lvl) {
+  const dims = lvl >= 3 ? ['color', 'shape', 'count'] : ['color', 'shape'];
+  const total = lvl === 1 ? 8 : (lvl <= 3 ? 9 : 10);
+  const blockLen = lvl === 1 ? 4 : (lvl === 2 ? 3 : (lvl === 3 ? 3 : 2));
+  const seq = [];
+  let currentDim = dims[Math.floor(Math.random() * dims.length)];
+  for (let i = 0; i < total; i++) {
+    const isSwitch = i > 0 && (i % blockLen === 0 || (lvl === 5 && i >= 2 && Math.random() < 0.45));
+    let prev = currentDim;
+    if (isSwitch) {
+      const others = dims.filter(d => d !== currentDim);
+      currentDim = others[Math.floor(Math.random() * others.length)];
+    }
+    seq.push({ dim: currentDim, prevDim: i > 0 ? prev : null, switched: i > 0 && currentDim !== prev });
+  }
+  return seq;
+}
+
+function startRuleRound() {
+  clearTimers(); const token = ++roundToken; clearStage(); mainBtn.style.display = 'none';
+  const lvl = state.ruleLevel;
+  ruleTrials = buildRuleDeck(lvl);
+  ruleIdx = 0; ruleCorrectCount = 0; ruleSwitchTotal = 0; ruleSwitchCorrect = 0;
+  rulePerseveration = 0; ruleRoundRts = []; rulePrevDim = null;
+  ruleStageEl.style.display = 'flex';
+  showRuleTrial(token);
+}
+
+function showRuleTrial(token) {
+  if (token !== roundToken) return;
+  if (ruleIdx >= ruleTrials.length) { finishRuleRound(token); return; }
+  const trial = ruleTrials[ruleIdx];
+  const lvl = state.ruleLevel;
+  const optCount = lvl === 1 ? 2 : 3;
+  ruleActiveDim = trial.dim;
+  rulePrevDim = trial.prevDim;
+  ruleMisses = 0; ruleAccepting = true;
+
+  // Hedef kartı oluştur
+  const tColor = RULE_COLORS[Math.floor(Math.random() * RULE_COLORS.length)];
+  const tShape = RULE_SHAPES[Math.floor(Math.random() * RULE_SHAPES.length)];
+  const tCount = lvl >= 3 ? (1 + Math.floor(Math.random() * 3)) : (1 + Math.floor(Math.random() * 2));
+  const target = { color: tColor, shape: tShape, count: tCount };
+
+  // Seçenek kartları: Her kart yalnızca TEK boyutla eşleşir (sıfır belirsizlik!)
+  const otherColors = shuffle(RULE_COLORS.filter(c => c.id !== tColor.id));
+  const otherShapes = shuffle(RULE_SHAPES.filter(s => s.id !== tShape.id));
+  const otherCounts = shuffle([1, 2, 3].filter(n => n !== tCount));
+
+  const dimsNeeded = optCount === 2 ? ['color', 'shape'] : ['color', 'shape', 'count'];
+  const cards = dimsNeeded.map((matchDim, idx) => ({
+    matchDim,
+    color: matchDim === 'color' ? tColor : otherColors[idx % otherColors.length],
+    shape: matchDim === 'shape' ? tShape : otherShapes[idx % otherShapes.length],
+    count: matchDim === 'count' ? tCount : otherCounts[idx % otherCounts.length]
+  }));
+
+  const shuffledCards = shuffle(cards);
+  ruleTargetShapesEl.innerHTML = renderCardShapes(target, tCount === 3 ? 28 : 34);
+
+  const dimMeta = {
+    color: { badge: '🎨 RENGİNE GÖRE', variant: 'rule-pink', text: 'Aynı <strong>renkteki</strong> kartı seçin.' },
+    shape: { badge: '🔷 ŞEKLİNE GÖRE', variant: 'cat-blue', text: 'Aynı <strong>şekildeki</strong> kartı seçin.' },
+    count: { badge: '🔢 SAYISINA GÖRE', variant: 'rule-green', text: 'Aynı <strong>sayıda</strong> şekil olan kartı seçin.' }
+  }[ruleActiveDim];
+
+  setRuleBadge(trial.switched ? `🔄 KURAL DEĞİŞTİ · ${dimMeta.badge}` : dimMeta.badge, dimMeta.variant);
+  ruleBadgeEl.classList.remove('rule-switch-flash');
+  if (trial.switched) {
+    void ruleBadgeEl.offsetWidth;
+    ruleBadgeEl.classList.add('rule-switch-flash');
+    triggerHaptic('tap');
+  }
+  setInstruction(trial.switched ? `Yeni kural! ${dimMeta.text}` : dimMeta.text, trial.switched ? 'soft-warn' : 'neutral');
+
+  ruleOptionsEl.className = optCount === 2 ? 'rule-options cols-2' : 'rule-options';
+  ruleOptionsEl.innerHTML = '';
+  ruleStepTextEl.textContent = `${ruleIdx + 1} / ${ruleTrials.length}`;
+  ruleScoreTextEl.textContent = `Doğru: ${ruleCorrectCount}`;
+
+  shuffledCards.forEach(card => {
+    const el = document.createElement('div');
+    el.className = 'rule-opt';
+    el.dataset.dim = card.matchDim;
+    el.dataset.cooling = '0';
+    el.innerHTML = `<div class="shape-row">${renderCardShapes(card, card.count === 3 ? 22 : 28)}</div>`;
+    el.onclick = () => handleRulePick(card, el, trial, token);
+    ruleOptionsEl.appendChild(el);
+  });
+  ruleStimulusAt = Date.now();
+}
+
+function handleRulePick(card, el, trial, token) {
+  if (!ruleAccepting || isPaused || token !== roundToken || el.dataset.cooling === '1') return;
+  if (card.matchDim === ruleActiveDim) {
+    ruleAccepting = false;
+    triggerHaptic('ok'); clearHintPulses(ruleOptionsEl);
+    el.classList.add('correct');
+    if (ruleMisses === 0) {
+      ruleCorrectCount++;
+      ruleRoundRts.push(Date.now() - ruleStimulusAt);
+    }
+    if (trial.switched) {
+      ruleSwitchTotal++;
+      if (ruleMisses === 0) ruleSwitchCorrect++;
+    }
+    ruleScoreTextEl.textContent = `Doğru: ${ruleCorrectCount}`;
+    setInstruction('Doğru eşleşme!', 'good');
+    ruleIdx++;
+    addTimer(() => showRuleTrial(token), 600, token);
+  } else {
+    triggerHaptic('error');
+    ruleMisses++;
+    if (trial.switched && rulePrevDim && card.matchDim === rulePrevDim) rulePerseveration++;
+    el.dataset.cooling = '1';
+    el.classList.remove('wrong-shake'); void el.offsetWidth; el.classList.add('wrong-shake');
+    addTimer(() => { el.dataset.cooling = '0'; }, 500, token);
+
+    const ruleNames = { color: 'rengine', shape: 'şekline', count: 'sayısına' };
+    if (ruleMisses >= 2) {
+      clearHintPulses(ruleOptionsEl);
+      const hint = ruleOptionsEl.querySelector(`.rule-opt[data-dim="${ruleActiveDim}"]`);
+      if (hint) hint.classList.add('hint-pulse');
+      setInstruction(`İpucu: Şu an <strong>${ruleNames[ruleActiveDim]}</strong> göre sarı çerçeveli kart.`, 'soft-warn');
+    } else if (trial.switched && card.matchDim === rulePrevDim) {
+      setInstruction(`Kural değişti! Eski kural yerine <strong>${ruleNames[ruleActiveDim]}</strong> bakalım.`, 'soft-warn');
+    } else {
+      setInstruction(`Şu an <strong>${ruleNames[ruleActiveDim]}</strong> göre eşleştiriyoruz.`, 'soft-warn');
+    }
+  }
+}
+
+function finishRuleRound(token) {
+  if (token !== roundToken) return;
+  setRuleBadge('');
+  const total = ruleTrials.length;
+  const log = getTodayLog();
+  log.totalRounds++; log.ruleRounds++;
+  log.ruleTotal += total; log.ruleCorrect += ruleCorrectCount;
+  log.ruleSwitchTotal += ruleSwitchTotal; log.ruleSwitchCorrect += ruleSwitchCorrect;
+  log.rulePerseveration += rulePerseveration;
+  log.ruleRts = log.ruleRts.concat(ruleRoundRts).slice(-120);
+
+  const acc = total > 0 ? ruleCorrectCount / total : 0;
+  let msg = '';
+  if (acc >= 0.85) {
+    state.ruleStreak++; state.ruleMissStreak = 0;
+    if (state.ruleStreak >= 2 && state.ruleLevel < 5) { state.ruleLevel++; state.ruleStreak = 0; msg = `Harika esneklik! Yeni seviye: Seviye ${state.ruleLevel}`; }
+    else msg = `Mükemmel! ${ruleCorrectCount}/${total} ilk denemede doğru.`;
+  } else {
+    state.ruleStreak = 0;
+    if (acc < 0.6) {
+      state.ruleMissStreak++;
+      if (state.ruleMissStreak >= 2 && state.ruleLevel > 1) { state.ruleLevel--; state.ruleMissStreak = 0; msg = `Tempo rahatlatıldı (Seviye ${state.ruleLevel}).`; }
+      else msg = `Turu tamamladınız (${ruleCorrectCount}/${total} ilk denemede doğru).`;
+    } else msg = `Güzel! ${ruleCorrectCount}/${total} ilk denemede doğru.`;
+  }
+  safeSave();
   setInstruction(msg + checkDailyGoalSuffix(), 'good');
   endRoundUI('Sonraki Tur');
+}
+
+// ===== YENİ MOD 6: KATEGORİ EŞLE (Semantic Memory & Odd-One-Out) =====
+let catModeType = 'group', catTargetKey = '', catTargets = [], catFound = [], catOddTarget = null;
+let catMisses = 0, catFirstTryHits = 0, catTotalNeeded = 0, catInputOpen = false;
+
+function startCategoryRound() {
+  clearTimers(); const token = ++roundToken; clearStage(); mainBtn.style.display = 'none';
+  const lvl = state.catLevel;
+  catMisses = 0; catFirstTryHits = 0; catFound = []; catInputOpen = true;
+  const allCats = Object.keys(CATEGORY_LABELS);
+  const closePairs = [['meyve', 'sebze'], ['sebze', 'yiyecek'], ['meyve', 'yiyecek'], ['giyim', 'ev']];
+
+  // Seviye 2+'da yarı yarıya Odd-One-Out / Grup Seçme
+  catModeType = (lvl >= 2 && Math.random() < 0.45) ? 'odd' : 'group';
+
+  if (catModeType === 'odd') {
+    let mainCat, oddCat;
+    if (lvl >= 4) {
+      const pair = closePairs[Math.floor(Math.random() * closePairs.length)];
+      mainCat = pair[0]; oddCat = pair[1];
+    } else {
+      mainCat = allCats[Math.floor(Math.random() * allCats.length)];
+      const others = allCats.filter(c => c !== mainCat && !(mainCat === 'meyve' && c === 'sebze') && !(mainCat === 'sebze' && c === 'meyve'));
+      oddCat = others[Math.floor(Math.random() * others.length)];
+    }
+    const boardCount = lvl <= 2 ? 4 : 6;
+    const sameItems = shuffle(ITEM_POOL.filter(it => it.cat === mainCat)).slice(0, boardCount - 1);
+    const oddItem = shuffle(ITEM_POOL.filter(it => it.cat === oddCat))[0];
+    catOddTarget = oddItem; catTargetKey = mainCat; catTotalNeeded = 1;
+    const board = shuffle(sameItems.concat([oddItem]));
+
+    catHeaderEl.innerHTML = `<span>🔍</span><span>Hangisi <strong>farklı grupta</strong>?</span>`;
+    catHeaderEl.style.display = 'inline-flex';
+    setRuleBadge('GRUBA UYMAYANI BUL', 'cat-blue');
+    setInstruction('Diğerlerinden farklı kategorideki tek nesneye dokunun.');
+    gridEl.className = boardCount === 4 ? 'card-grid cols-2' : 'card-grid';
+    gridEl.style.display = 'grid';
+    board.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'item-card'; card.dataset.id = item.id; card.dataset.cooling = '0';
+      card.innerHTML = `<div class="emoji">${item.emoji}</div><div class="label">${item.label}</div>`;
+      card.onclick = () => handleCategoryOddClick(item, card, token);
+      gridEl.appendChild(card);
+    });
+  } else {
+    catTargetKey = allCats[Math.floor(Math.random() * allCats.length)];
+    const catInfo = CATEGORY_LABELS[catTargetKey];
+    const targetCount = lvl === 1 ? 2 : (lvl <= 3 ? 3 : 4);
+    const gridCount = lvl <= 2 ? 6 : 9;
+    let distractorPool;
+    if (lvl >= 4 && (catTargetKey === 'meyve' || catTargetKey === 'sebze')) {
+      distractorPool = ITEM_POOL.filter(it => it.cat !== catTargetKey);
+    } else {
+      distractorPool = ITEM_POOL.filter(it => it.cat !== catTargetKey && !(catTargetKey === 'meyve' && it.cat === 'sebze') && !(catTargetKey === 'sebze' && it.cat === 'meyve'));
+    }
+    catTargets = shuffle(ITEM_POOL.filter(it => it.cat === catTargetKey)).slice(0, targetCount);
+    const distractors = shuffle(distractorPool).slice(0, gridCount - targetCount);
+    catTotalNeeded = catTargets.length;
+    const board = shuffle(catTargets.concat(distractors));
+
+    catHeaderEl.innerHTML = `<span>${catInfo.emoji}</span><span><strong>${catInfo.name}</strong> (${targetCount} tane)</span>`;
+    catHeaderEl.style.display = 'inline-flex';
+    setRuleBadge(`KATEGORİ: ${catInfo.name.toUpperCase()}`, 'cat-blue');
+    setInstruction(`<strong>${catInfo.name}</strong> grubuna ait ${targetCount} kartı bulun.`);
+    gridEl.className = 'card-grid'; gridEl.style.display = 'grid';
+    board.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'item-card'; card.dataset.id = item.id; card.dataset.cooling = '0';
+      card.innerHTML = `<div class="emoji">${item.emoji}</div><div class="label">${item.label}</div>`;
+      card.onclick = () => handleCategoryGroupClick(item, card, token);
+      gridEl.appendChild(card);
+    });
+  }
+}
+
+function handleCategoryOddClick(item, cardEl, token) {
+  if (!catInputOpen || isPaused || token !== roundToken || cardEl.dataset.cooling === '1') return;
+  if (item.id === catOddTarget.id) {
+    catInputOpen = false; triggerHaptic('ok'); clearHintPulses(gridEl);
+    cardEl.classList.add('selected');
+    if (catMisses === 0) catFirstTryHits = 1;
+    const oddName = CATEGORY_LABELS[item.cat].name;
+    const mainName = CATEGORY_LABELS[catTargetKey].name;
+    setInstruction(`Doğru! <strong>${item.label}</strong> (${oddName}), diğerleri ${mainName}.`, 'good');
+    addTimer(() => finishCategoryRound(token), 900, token);
+  } else {
+    triggerHaptic('error'); catMisses++; cardEl.dataset.cooling = '1';
+    cardEl.classList.remove('wrong-shake'); void cardEl.offsetWidth; cardEl.classList.add('wrong-shake');
+    addTimer(() => { cardEl.dataset.cooling = '0'; }, 550, token);
+    if (catMisses >= 2) {
+      clearHintPulses(gridEl);
+      const hint = Array.from(gridEl.querySelectorAll('.item-card')).find(c => c.dataset.id === catOddTarget.id);
+      if (hint) hint.classList.add('hint-pulse');
+      setInstruction('İpucu: Sarı çerçeveli nesne farklı gruptan.', 'soft-warn');
+    } else setInstruction(`Bu ${CATEGORY_LABELS[catTargetKey].name} grubunda. Farklı olanı deneyin.`, 'soft-warn');
+  }
+}
+
+function handleCategoryGroupClick(item, cardEl, token) {
+  if (!catInputOpen || isPaused || token !== roundToken || cardEl.classList.contains('selected') || cardEl.dataset.cooling === '1') return;
+  if (item.cat === catTargetKey) {
+    triggerHaptic('ok'); clearHintPulses(gridEl);
+    cardEl.classList.add('selected'); catFound.push(item);
+    const left = catTotalNeeded - catFound.length;
+    if (left <= 0) {
+      catInputOpen = false;
+      catFirstTryHits = Math.max(0, catTotalNeeded - catMisses);
+      addTimer(() => finishCategoryRound(token), 550, token);
+    } else setInstruction(`Güzel! ${left} ${CATEGORY_LABELS[catTargetKey].name.toLowerCase()} kartı daha kaldı.`, 'good');
+  } else {
+    triggerHaptic('error'); catMisses++; cardEl.dataset.cooling = '1';
+    cardEl.classList.remove('wrong-shake'); void cardEl.offsetWidth; cardEl.classList.add('wrong-shake');
+    addTimer(() => { cardEl.dataset.cooling = '0'; }, 550, token);
+    if (catMisses >= 2) {
+      const target = catTargets.find(t => !catFound.some(f => f.id === t.id));
+      if (target) {
+        clearHintPulses(gridEl);
+        const hint = Array.from(gridEl.querySelectorAll('.item-card')).find(c => c.dataset.id === target.id);
+        if (hint) hint.classList.add('hint-pulse');
+      }
+      setInstruction(`İpucu: Sarı çerçeveli kart (${CATEGORY_LABELS[catTargetKey].name}).`, 'soft-warn');
+    } else setInstruction(`${item.label} bu grupta değil (${CATEGORY_LABELS[item.cat].name}). Tekrar deneyin.`, 'soft-warn');
+  }
+}
+
+function finishCategoryRound(token) {
+  if (token !== roundToken) return;
+  catHeaderEl.style.display = 'none'; setRuleBadge('');
+  const clean = catMisses === 0;
+  const log = getTodayLog();
+  log.totalRounds++; log.catRounds++;
+  if (clean) log.catCleanRounds++;
+  log.catTotal += catTotalNeeded; log.catHits += catFirstTryHits;
+  if (catModeType === 'odd') { log.catOddTotal++; if (clean) log.catOddCorrect++; }
+  let msg = '';
+  if (clean) {
+    state.catStreak++; state.catMissStreak = 0;
+    if (state.catStreak >= 2 && state.catLevel < 5) { state.catLevel++; state.catStreak = 0; msg = `Mükemmel! Yeni seviye: Seviye ${state.catLevel}`; }
+    else msg = 'Harika! Tüm seçimleri hatasız buldunuz.';
+  } else {
+    state.catStreak = 0;
+    if (catMisses >= 2) {
+      state.catMissStreak++;
+      if (state.catMissStreak >= 2 && state.catLevel > 1) { state.catLevel--; state.catMissStreak = 0; msg = `Tempo rahatlatıldı (Seviye ${state.catLevel}).`; }
+      else msg = 'Tebrikler, grubu tamamladınız.';
+    } else msg = 'Güzel! Küçük bir düzeltmeyle tamamladınız.';
+  }
+  safeSave(); setInstruction(msg + checkDailyGoalSuffix(), 'good'); endRoundUI('Sonraki Tur');
+}
+
+// ===== YENİ MOD 7: ŞEKİL DÖNDÜR (Mental Rotation SVG) =====
+let rotTrials = [], rotIdx = 0, rotCorrectCount = 0, rotMisses = 0, rotRoundRts = [], rotStimulusAt = 0, rotAccepting = false;
+
+function buildRotateSvg(shapeDef, angleDeg, mirrored, overrideColor = null) {
+  const fill = overrideColor || shapeDef.color;
+  const mirrorPart = mirrored ? 'translate(100,0) scale(-1,1) ' : '';
+  const holeMarkup = shapeDef.hole
+    ? `<rect x="${shapeDef.hole.x}" y="${shapeDef.hole.y}" width="${shapeDef.hole.w}" height="${shapeDef.hole.h}" rx="2" fill="#0F172A"/>`
+    : '';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <g transform="rotate(${angleDeg} 50 50) ${mirrorPart}">
+      <path d="${shapeDef.path}" fill="${fill}" stroke="#F8FAFC" stroke-width="3" stroke-linejoin="round"/>
+      ${holeMarkup}
+    </g>
+  </svg>`;
+}
+
+function startRotateRound() {
+  clearTimers(); const token = ++roundToken; clearStage(); mainBtn.style.display = 'none';
+  const lvl = state.rotLevel;
+  const count = lvl <= 2 ? 4 : (lvl <= 4 ? 5 : 6);
+  const anglesPool = lvl === 1 ? [90, 180] : (lvl <= 4 ? [90, 180, 270] : [45, 90, 135, 180, 225, 270]);
+  const shapesPool = lvl === 1 ? ROTATE_SHAPES.slice(0, 3) : ROTATE_SHAPES;
+  rotTrials = Array.from({ length: count }, () => {
+    const shape = shapesPool[Math.floor(Math.random() * shapesPool.length)];
+    const refAngle = lvl >= 4 ? [0, 90, 180, 270][Math.floor(Math.random() * 4)] : 0;
+    const delta = anglesPool[Math.floor(Math.random() * anglesPool.length)];
+    const targetAngle = (refAngle + delta) % 360;
+    return { shape, refAngle, targetAngle };
+  });
+  rotIdx = 0; rotCorrectCount = 0; rotRoundRts = [];
+  rotateStageEl.style.display = 'flex';
+  showRotateTrial(token);
+}
+
+function showRotateTrial(token) {
+  if (token !== roundToken) return;
+  if (rotIdx >= rotTrials.length) { finishRotateRound(token); return; }
+  const trial = rotTrials[rotIdx];
+  const lvl = state.rotLevel;
+  const optCount = lvl === 1 ? 2 : (lvl <= 3 ? 3 : 4);
+  rotMisses = 0; rotAccepting = true;
+
+  rotRefSvgEl.innerHTML = buildRotateSvg(trial.shape, trial.refAngle, false);
+  setRuleBadge(`ŞEKİL DÖNDÜR · ${rotIdx + 1} / ${rotTrials.length}`, 'cat-blue');
+  setInstruction('Hangisi üstteki şeklin <strong>döndürülmüş</strong> halidir? (Ters/ayna olanı eleyin)');
+  rotStepTextEl.textContent = `${rotIdx + 1} / ${rotTrials.length}`;
+  rotScoreTextEl.textContent = `Doğru: ${rotCorrectCount}`;
+
+  // 1 doğru (mirrored: false), diğerleri ayna görüntüsü (mirrored: true) farklı açılarda
+  const distAngles = shuffle([0, 90, 180, 270, 45, 135, 225, 315].filter(a => a !== trial.targetAngle));
+  const opts = [{ isCorrect: true, angle: trial.targetAngle, mirrored: false }];
+  for (let i = 0; i < optCount - 1; i++) {
+    opts.push({ isCorrect: false, angle: i === 0 ? trial.targetAngle : distAngles[i], mirrored: true });
+  }
+  const shuffledOpts = shuffle(opts);
+
+  rotOptionsEl.className = optCount === 3 ? 'rot-options cols-3' : 'rot-options';
+  rotOptionsEl.innerHTML = '';
+  shuffledOpts.forEach(opt => {
+    const el = document.createElement('div');
+    el.className = 'rot-opt';
+    el.dataset.correct = opt.isCorrect ? '1' : '0';
+    el.dataset.cooling = '0';
+    el.innerHTML = `${buildRotateSvg(trial.shape, opt.angle, opt.mirrored)}<span class="opt-tag"></span>`;
+    el.onclick = () => handleRotatePick(opt, el, trial, token);
+    rotOptionsEl.appendChild(el);
+  });
+  rotStimulusAt = Date.now();
+}
+
+function handleRotatePick(opt, el, trial, token) {
+  if (!rotAccepting || isPaused || token !== roundToken || el.dataset.cooling === '1') return;
+  if (opt.isCorrect) {
+    rotAccepting = false; triggerHaptic('ok'); clearHintPulses(rotOptionsEl);
+    el.classList.add('correct');
+    if (rotMisses === 0) { rotCorrectCount++; rotRoundRts.push(Date.now() - rotStimulusAt); }
+    // Görsel doğrulama: doğru şekli hedef açıdan örnek açıya döndür
+    const svg = el.querySelector('svg');
+    const rawDelta = (trial.refAngle - opt.angle);
+    const backDelta = ((rawDelta + 540) % 360) - 180;
+    if (svg) svg.style.transform = `rotate(${backDelta}deg)`;
+    const tag = el.querySelector('.opt-tag'); if (tag) tag.textContent = '✓ Aynı şekil';
+    rotScoreTextEl.textContent = `Doğru: ${rotCorrectCount}`;
+    setInstruction('Harika! Döndürünce üstteki şeklin aynısı oluyor.', 'good');
+    rotIdx++;
+    addTimer(() => showRotateTrial(token), 950, token);
+  } else {
+    triggerHaptic('error'); rotMisses++; el.dataset.cooling = '1'; el.classList.add('wrong-mark');
+    const tag = el.querySelector('.opt-tag'); if (tag) tag.textContent = 'Ayna (ters)';
+    el.classList.remove('wrong-shake'); void el.offsetWidth; el.classList.add('wrong-shake');
+    addTimer(() => { el.dataset.cooling = '0'; }, 550, token);
+    if (rotMisses >= 2) {
+      clearHintPulses(rotOptionsEl);
+      const hint = rotOptionsEl.querySelector('.rot-opt[data-correct="1"]');
+      if (hint) hint.classList.add('hint-pulse');
+      setInstruction('İpucu: Sarı çerçeveli şekil ters çevrilmeden döndürülmüş.', 'soft-warn');
+    } else setInstruction('Bu ayna (ters) görüntüydü, diğerine bakalım.', 'soft-warn');
+  }
+}
+
+function finishRotateRound(token) {
+  if (token !== roundToken) return;
+  setRuleBadge('');
+  const total = rotTrials.length, clean = rotCorrectCount === total, acc = total > 0 ? rotCorrectCount / total : 0;
+  const log = getTodayLog();
+  log.totalRounds++; log.rotRounds++; if (clean) log.rotCleanRounds++;
+  log.rotTotal += total; log.rotHits += rotCorrectCount;
+  log.rotRts = log.rotRts.concat(rotRoundRts).slice(-120);
+  let msg = '';
+  if (acc >= 0.75) {
+    state.rotStreak++; state.rotMissStreak = 0;
+    if (state.rotStreak >= 2 && state.rotLevel < 5) { state.rotLevel++; state.rotStreak = 0; msg = `Süper uzamsal bakış! Yeni seviye: Seviye ${state.rotLevel}`; }
+    else msg = `Tebrikler! ${rotCorrectCount}/${total} ilk denemede doğru.`;
+  } else {
+    state.rotStreak = 0;
+    if (acc < 0.5) {
+      state.rotMissStreak++;
+      if (state.rotMissStreak >= 2 && state.rotLevel > 1) { state.rotLevel--; state.rotMissStreak = 0; msg = `Tempo rahatlatıldı (Seviye ${state.rotLevel}).`; }
+      else msg = `Turu tamamladınız (${rotCorrectCount}/${total} doğru).`;
+    } else msg = `Güzel! ${rotCorrectCount}/${total} ilk denemede doğru.`;
+  }
+  safeSave(); setInstruction(msg + checkDailyGoalSuffix(), 'good'); endRoundUI('Sonraki Tur');
+}
+
+// ===== YENİ MOD 8: SIRA PLANLA (Trail-Making Test A & B Esintili) =====
+let seqTargetList = [], seqPositions = [], seqNextIdx = 0, seqMistakes = 0, seqNodeMisses = 0;
+let seqIsAlternating = false, seqRunning = false, seqStartAt = 0, seqElapsedBeforePause = 0, seqClockId = null;
+
+function stopSeqClock() {
+  if (seqClockId !== null) { clearInterval(seqClockId); seqClockId = null; }
+}
+function startSeqClock() {
+  stopSeqClock();
+  seqClockId = setInterval(() => {
+    if (!seqRunning || isPaused) return;
+    const ms = seqElapsedBeforePause + (Date.now() - seqStartAt);
+    seqTimerTextEl.textContent = `Süre: ${(ms / 1000).toFixed(1)} sn`;
+  }, 100);
+}
+
+function generateSeqGridPositions(count) {
+  // 3×3 (<=9) veya 3×4 (>9) düzenli ama karıştırılmış, hafif doğal kaydırmalı çakışmasız pozisyonlar (%)
+  const cols = count <= 9 ? 3 : 4;
+  const rows = count <= 9 ? 3 : 3;
+  const slots = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const baseX = cols === 3 ? (19 + c * 31) : (14 + c * 24);
+      const baseY = 20 + r * 30;
+      const jitterX = (Math.random() - 0.5) * 6;
+      const jitterY = (Math.random() - 0.5) * 6;
+      slots.push({ x: clamp(baseX + jitterX, 12, 88), y: clamp(baseY + jitterY, 13, 87) });
+    }
+  }
+  return shuffle(slots).slice(0, count);
+}
+
+function buildSeqItems(lvl) {
+  if (lvl === 1) {
+    return { items: ['1', '2', '3', '4', '5', '6'], alt: false, title: 'Sayıları Küçükten Büyüğe' };
+  }
+  if (lvl === 2) {
+    const mode = Math.floor(Math.random() * 2);
+    if (mode === 0) return { items: ['2', '4', '6', '8', '10', '12'], alt: false, title: 'İkişer Sayma (2 → 12)' };
+    return { items: ['7', '6', '5', '4', '3', '2', '1'], alt: false, title: 'Geriye Sayma (7 → 1)' };
+  }
+  if (lvl === 3) {
+    return { items: ['1', 'A', '2', 'B', '3', 'C'], alt: true, title: '1 → A → 2 → B → 3 → C' };
+  }
+  if (lvl === 4) {
+    return { items: ['1', 'A', '2', 'B', '3', 'C', '4', 'D'], alt: true, title: 'Sayı-Harf (A, B, C, D)' };
+  }
+  return { items: ['1', 'A', '2', 'B', '3', 'C', '4', 'D', '5', 'E'], alt: true, title: 'Sayı-Harf (A–E)' };
+}
+
+function renderSeqCueBar() {
+  seqCueBarEl.innerHTML = seqTargetList.map((lbl, i) => {
+    const cls = i < seqNextIdx ? 'seq-cue-pill done' : (i === seqNextIdx ? 'seq-cue-pill next' : 'seq-cue-pill');
+    return `<span class="${cls}">${lbl}</span>`;
+  }).join('<span style="color:var(--dim);font-size:11px">→</span>');
+}
+
+function startSequenceRound() {
+  clearTimers(); const token = ++roundToken; clearStage(); mainBtn.style.display = 'none';
+  const plan = buildSeqItems(state.seqLevel);
+  seqTargetList = plan.items;
+  seqIsAlternating = plan.alt;
+  seqPositions = generateSeqGridPositions(seqTargetList.length);
+  seqNextIdx = 0; seqMistakes = 0; seqNodeMisses = 0;
+  seqElapsedBeforePause = 0; seqStartAt = Date.now(); seqRunning = true;
+
+  seqStageEl.style.display = 'flex';
+  seqTrailSvgEl.innerHTML = '';
+  seqNodesLayerEl.innerHTML = '';
+  setRuleBadge(plan.alt ? `DÖNÜŞÜMLÜ SIRA · ${plan.title}` : plan.title, plan.alt ? 'warn' : 'cat-blue');
+  setInstruction(plan.alt ? 'Bir sayı, bir harf sırayla dokunun.' : 'Sırayla dairelere dokunarak yolu çizin.');
+  seqStepTextEl.textContent = `Adım: 0 / ${seqTargetList.length}`;
+  seqTimerTextEl.textContent = 'Süre: 0.0 sn';
+  renderSeqCueBar();
+
+  seqTargetList.forEach((lbl, idx) => {
+    const pos = seqPositions[idx];
+    const node = document.createElement('button');
+    node.type = 'button';
+    const isLetter = isNaN(Number(lbl));
+    node.className = 'seq-node' + (isLetter ? ' letter-node' : '');
+    node.style.left = pos.x + '%';
+    node.style.top = pos.y + '%';
+    node.dataset.idx = String(idx);
+    node.dataset.cooling = '0';
+    node.textContent = lbl;
+    node.onclick = () => handleSeqNodeClick(idx, node, token);
+    seqNodesLayerEl.appendChild(node);
+  });
+
+  startSeqClock();
+}
+
+function appendTrailLine(fromIdx, toIdx) {
+  const p1 = seqPositions[fromIdx], p2 = seqPositions[toIdx];
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  line.setAttribute('x1', p1.x.toFixed(1));
+  line.setAttribute('y1', p1.y.toFixed(1));
+  line.setAttribute('x2', p2.x.toFixed(1));
+  line.setAttribute('y2', p2.y.toFixed(1));
+  line.setAttribute('stroke', '#4ADE80');
+  line.setAttribute('stroke-width', '2.1');
+  line.setAttribute('stroke-linecap', 'round');
+  line.setAttribute('stroke-opacity', '0.75');
+  seqTrailSvgEl.appendChild(line);
+}
+
+function handleSeqNodeClick(idx, nodeEl, token) {
+  if (!seqRunning || isPaused || token !== roundToken || nodeEl.classList.contains('done') || nodeEl.dataset.cooling === '1') return;
+  if (idx === seqNextIdx) {
+    triggerHaptic('ok'); clearHintPulses(seqNodesLayerEl); seqNodeMisses = 0;
+    if (seqNextIdx > 0) appendTrailLine(seqNextIdx - 1, seqNextIdx);
+    nodeEl.classList.add('done');
+    seqNextIdx++;
+    seqStepTextEl.textContent = `Adım: ${seqNextIdx} / ${seqTargetList.length}`;
+    renderSeqCueBar();
+    if (seqNextIdx >= seqTargetList.length) finishSequenceRound(token);
+    else setInstruction(`Süper! Şimdi sıradaki: <strong>${seqTargetList[seqNextIdx]}</strong>`, 'good');
+  } else {
+    triggerHaptic('error'); seqMistakes++; seqNodeMisses++; nodeEl.dataset.cooling = '1';
+    nodeEl.classList.remove('wrong-shake'); void nodeEl.offsetWidth; nodeEl.classList.add('wrong-shake');
+    addTimer(() => { nodeEl.dataset.cooling = '0'; }, 450, token);
+    if (seqNodeMisses >= 2) {
+      clearHintPulses(seqNodesLayerEl);
+      const hint = seqNodesLayerEl.querySelector(`.seq-node[data-idx="${seqNextIdx}"]`);
+      if (hint) hint.classList.add('hint-pulse');
+      setInstruction(`İpucu: Sarı parlayan <strong>${seqTargetList[seqNextIdx]}</strong> düğmesine dokunun.`, 'soft-warn');
+    } else setInstruction(`Şimdi <strong>${seqTargetList[seqNextIdx]}</strong> arıyoruz.`, 'soft-warn');
+  }
+}
+
+function finishSequenceRound(token) {
+  if (token !== roundToken) return;
+  seqRunning = false; stopSeqClock();
+  const totalMs = Math.max(500, seqElapsedBeforePause + (Date.now() - seqStartAt));
+  seqTimerTextEl.textContent = `Süre: ${(totalMs / 1000).toFixed(1)} sn`;
+  setRuleBadge('');
+  const clean = seqMistakes === 0;
+  const log = getTodayLog();
+  log.totalRounds++; log.seqRounds++; if (clean) log.seqCleanRounds++;
+  log.seqMistakes += seqMistakes; log.seqTotalSteps += seqTargetList.length;
+  log.seqTimesMs = log.seqTimesMs.concat([totalMs]).slice(-120);
+  if (seqIsAlternating) log.seqAltTimesMs = log.seqAltTimesMs.concat([totalMs]).slice(-120);
+
+  let msg = '';
+  if (clean) {
+    state.seqStreak++; state.seqMissStreak = 0;
+    if (state.seqStreak >= 2 && state.seqLevel < 5) { state.seqLevel++; state.seqStreak = 0; msg = `Harika planlama! (${(totalMs/1000).toFixed(1)} sn) · Yeni seviye: Seviye ${state.seqLevel}`; }
+    else msg = `Mükemmel! Hatasız ${(totalMs/1000).toFixed(1)} sn’de birleştirdiniz.`;
+  } else {
+    state.seqStreak = 0;
+    if (seqMistakes >= 3) {
+      state.seqMissStreak++;
+      if (state.seqMissStreak >= 2 && state.seqLevel > 1) { state.seqLevel--; state.seqMissStreak = 0; msg = `Tempo rahatlatıldı (Seviye ${state.seqLevel}).`; }
+      else msg = `Turu tamamladınız (${(totalMs/1000).toFixed(1)} sn).`;
+    } else msg = `Güzel! ${(totalMs/1000).toFixed(1)} sn’de tamamladınız.`;
+  }
+  safeSave(); setInstruction(msg + checkDailyGoalSuffix(), 'good'); endRoundUI('Sonraki Tur');
 }
 
 // ===== AİLE RAPORU, WHATSAPP ÖZETİ & YEDEKLEME =====
@@ -2583,6 +3495,19 @@ function aggregateLast7Days() {
     agg.trafficRounds += d.trafficRounds; agg.trafficGoTotal += d.trafficGoTotal; agg.trafficHits += d.trafficHits;
     agg.trafficNoGoTotal += d.trafficNoGoTotal; agg.trafficCommissions += d.trafficCommissions;
     agg.trafficRts = agg.trafficRts.concat(d.trafficRts || []);
+    // Yeni 4 modül
+    agg.ruleRounds += d.ruleRounds; agg.ruleTotal += d.ruleTotal; agg.ruleCorrect += d.ruleCorrect;
+    agg.ruleSwitchTotal += d.ruleSwitchTotal; agg.ruleSwitchCorrect += d.ruleSwitchCorrect;
+    agg.rulePerseveration += d.rulePerseveration; agg.ruleRts = agg.ruleRts.concat(d.ruleRts || []);
+    agg.catRounds += d.catRounds; agg.catCleanRounds += d.catCleanRounds;
+    agg.catHits += d.catHits; agg.catTotal += d.catTotal;
+    agg.catOddTotal += d.catOddTotal; agg.catOddCorrect += d.catOddCorrect;
+    agg.rotRounds += d.rotRounds; agg.rotCleanRounds += d.rotCleanRounds;
+    agg.rotHits += d.rotHits; agg.rotTotal += d.rotTotal; agg.rotRts = agg.rotRts.concat(d.rotRts || []);
+    agg.seqRounds += d.seqRounds; agg.seqCleanRounds += d.seqCleanRounds;
+    agg.seqMistakes += d.seqMistakes; agg.seqTotalSteps += d.seqTotalSteps;
+    agg.seqTimesMs = agg.seqTimesMs.concat(d.seqTimesMs || []);
+    agg.seqAltTimesMs = agg.seqAltTimesMs.concat(d.seqAltTimesMs || []);
   }
   agg.activeDays = activeDays;
   return agg;
@@ -2590,8 +3515,9 @@ function aggregateLast7Days() {
 
 function pctText(part, whole) { return (!whole || whole <= 0) ? '—' : `%${Math.round((part / whole) * 100)}`; }
 
-function openReport() {
+function openReport(focusBarSettings = false) {
   if (roundActive && !isPaused) togglePause(true);
+  updateBarSettingsUI();
   backupMsgEl.textContent = ''; backupMsgEl.className = 'ver-note';
   waMsgEl.textContent = ''; waMsgEl.className = 'ver-note';
   const today = getTodayLogReadOnly();
@@ -2599,14 +3525,17 @@ function openReport() {
   const maxDayRounds = Math.max(1, ...w.days.map(x => x.rounds));
   const flashMed = median(w.speedFlashMsList);
   const trafficMed = median(w.trafficRts);
+  const ruleMed = median(w.ruleRts);
+  const rotMed = median(w.rotRts);
+  const seqMed = median(w.seqTimesMs);
+  const seqAltMed = median(w.seqAltTimesMs);
   const noGoCorrect = Math.max(0, w.trafficNoGoTotal - w.trafficCommissions);
 
   const statusNote = w.totalRounds >= 6
     ? `Son 7 günde ${w.activeDays} aktif günde toplam ${w.totalRounds} tur tamamlandı.`
     : 'Yeterli veri biriktikçe 7 günlük eğilim daha net okunacaktır.';
-
   const barsHtml = w.days.map(d => {
-    const h = d.rounds > 0 ? Math.max(10, Math.round((d.rounds / maxDayRounds) * 52)) : 4;
+    const h = d.rounds > 0 ? Math.max(10, Math.round((d.rounds / maxDayRounds) * 50)) : 4;
     return `<div class="t-col"><div class="t-bar ${d.rounds === 0 ? 'empty' : ''}" style="height:${h}px"></div><div class="t-day">${d.label}</div></div>`;
   }).join('');
 
@@ -2630,7 +3559,7 @@ function openReport() {
       <div class="metric-grid">
         <div class="metric-box"><div class="m-label">Aktif / En İyi Flaş</div><div class="m-val">${(state.flashMs/1000).toFixed(2)} / ${(state.bestFlashMs/1000).toFixed(2)} sn</div></div>
         <div class="metric-box"><div class="m-label">Hatasız Tur (7 Gün)</div><div class="m-val">${pctText(w.speedCleanRounds, w.speedRounds)}</div></div>
-        <div class="metric-box"><div class="m-label">Medyan Flaş (7 Gün)</div><div class="m-val">${flashMed ? (flashMed/1000).toFixed(2)+' sn' : '—'}</div></div>
+        <div class="metric-box"><div class="m-label">Medyan Flaş</div><div class="m-val">${flashMed ? (flashMed/1000).toFixed(2)+' sn' : '—'}</div></div>
         <div class="metric-box"><div class="m-label">Tekrar Gösterim</div><div class="m-val">${w.speedRetries}</div></div>
       </div>
     </div>
@@ -2649,21 +3578,57 @@ function openReport() {
         <div class="metric-box"><div class="m-label">Medyan Tepki</div><div class="m-val">${trafficMed ? (trafficMed/1000).toFixed(2)+' sn' : '—'}</div></div>
         <div class="metric-box"><div class="m-label">Dürtü Hatası</div><div class="m-val">${w.trafficCommissions}</div></div>
       </div>
+    </div>
+    <div class="report-card">
+      <h3><span>🔀 Kural Değiştir (Esneklik)</span><span style="color:var(--accent-blue)">Seviye ${state.ruleLevel}</span></h3>
+      <div class="metric-grid">
+        <div class="metric-box"><div class="m-label">İlk Deneme Doğruluk</div><div class="m-val">${pctText(w.ruleCorrect, w.ruleTotal)}</div></div>
+        <div class="metric-box"><div class="m-label">Kural Geçiş Uyumu</div><div class="m-val">${pctText(w.ruleSwitchCorrect, w.ruleSwitchTotal)}</div></div>
+        <div class="metric-box"><div class="m-label">Eski Kural Hatası</div><div class="m-val">${w.rulePerseveration}</div></div>
+        <div class="metric-box"><div class="m-label">Medyan Tepki</div><div class="m-val">${ruleMed ? (ruleMed/1000).toFixed(2)+' sn' : '—'}</div></div>
+      </div>
+    </div>
+    <div class="report-card">
+      <h3><span>🗂️ Kategori Eşle (Anlamsal Bellek)</span><span style="color:var(--accent-blue)">Seviye ${state.catLevel}</span></h3>
+      <div class="metric-grid">
+        <div class="metric-box"><div class="m-label">Doğruluk Oranı</div><div class="m-val">${pctText(w.catHits, w.catTotal)}</div></div>
+        <div class="metric-box"><div class="m-label">Hatasız Tur</div><div class="m-val">${pctText(w.catCleanRounds, w.catRounds)}</div></div>
+        <div class="metric-box"><div class="m-label">Aykırıyı Bulma</div><div class="m-val">${pctText(w.catOddCorrect, w.catOddTotal)}</div></div>
+        <div class="metric-box"><div class="m-label">Tamamlanan Tur</div><div class="m-val">${w.catRounds}</div></div>
+      </div>
+    </div>
+    <div class="report-card">
+      <h3><span>🔄 Şekil Döndür (Uzamsal Döndürme)</span><span style="color:var(--accent-blue)">Seviye ${state.rotLevel}</span></h3>
+      <div class="metric-grid">
+        <div class="metric-box"><div class="m-label">İlk Deneme Doğruluk</div><div class="m-val">${pctText(w.rotHits, w.rotTotal)}</div></div>
+        <div class="metric-box"><div class="m-label">Hatasız Tur</div><div class="m-val">${pctText(w.rotCleanRounds, w.rotRounds)}</div></div>
+        <div class="metric-box"><div class="m-label">Medyan Süre</div><div class="m-val">${rotMed ? (rotMed/1000).toFixed(2)+' sn' : '—'}</div></div>
+        <div class="metric-box"><div class="m-label">Tamamlanan Tur</div><div class="m-val">${w.rotRounds}</div></div>
+      </div>
+    </div>
+    <div class="report-card">
+      <h3><span>🔢 Sıra Planla (Ardışık Planlama)</span><span style="color:var(--accent-blue)">Seviye ${state.seqLevel}</span></h3>
+      <div class="metric-grid">
+        <div class="metric-box"><div class="m-label">Hatasız Tur</div><div class="m-val">${pctText(w.seqCleanRounds, w.seqRounds)}</div></div>
+        <div class="metric-box"><div class="m-label">Medyan Süre (Genel)</div><div class="m-val">${seqMed ? (seqMed/1000).toFixed(1)+' sn' : '—'}</div></div>
+        <div class="metric-box"><div class="m-label">Dönüşümlü (1-A-2-B)</div><div class="m-val">${seqAltMed ? (seqAltMed/1000).toFixed(1)+' sn' : '—'}</div></div>
+        <div class="metric-box"><div class="m-label">Toplam Adım Hatası</div><div class="m-val">${w.seqMistakes}</div></div>
+      </div>
     </div>`;
   reportModalEl.classList.add('open');
+  if (focusBarSettings) runBarPreview();
 }
 
-function closeReport() { reportModalEl.classList.remove('open'); }
+function closeReport() {
+  if (previewRafId !== null) { cancelAnimationFrame(previewRafId); previewRafId = null; }
+  reportModalEl.classList.remove('open');
+}
 
 function robustCopy(text, textareaEl) {
   return new Promise((resolve) => {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => {
-        resolve(legacyCopy(text, textareaEl));
-      });
-    } else {
-      resolve(legacyCopy(text, textareaEl));
-    }
+      navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => resolve(legacyCopy(text, textareaEl)));
+    } else resolve(legacyCopy(text, textareaEl));
   });
 }
 
@@ -2671,40 +3636,32 @@ function legacyCopy(text, visibleTextarea) {
   try {
     const el = visibleTextarea || document.createElement('textarea');
     const temp = !visibleTextarea;
-    if (temp) {
-      el.value = text;
-      el.style.position = 'fixed';
-      el.style.left = '-9999px';
-      document.body.appendChild(el);
-    } else {
-      el.value = text;
-    }
-    el.focus();
-    el.select();
-    el.setSelectionRange(0, text.length);
+    if (temp) { el.value = text; el.style.position = 'fixed'; el.style.left = '-9999px'; document.body.appendChild(el); }
+    else el.value = text;
+    el.focus(); el.select(); el.setSelectionRange(0, text.length);
     const ok = document.execCommand('copy');
     if (temp) document.body.removeChild(el);
     return ok;
-  } catch (e) {
-    return false;
-  }
+  } catch (e) { return false; }
 }
 
 function buildWhatsappText() {
-  const today = getTodayLogReadOnly();
-  const w = aggregateLast7Days();
-  const flashMed = median(w.speedFlashMsList);
-  const trafficMed = median(w.trafficRts);
-  const noGoCorrect = Math.max(0, w.trafficNoGoTotal - w.trafficCommissions);
+  const today = getTodayLogReadOnly(), w = aggregateLast7Days();
+  const flashMed = median(w.speedFlashMsList), trafficMed = median(w.trafficRts);
+  const seqMed = median(w.seqTimesMs), noGoCorrect = Math.max(0, w.trafficNoGoTotal - w.trafficCommissions);
   return [
-    `📊 Zihin Egzersizi — 7 Günlük Özet (${getLocalDateKey(0)})`,
+    `📊 Zihin Egzersizi v5.0 — 7 Günlük Özet (${getLocalDateKey(0)})`,
     `Bugün: ${today.totalRounds}/${DAILY_GOAL} tur | 7 gün toplam: ${w.totalRounds} tur (${w.activeDays} aktif gün)`,
-    `Tempo: ${state.tempoMode === 'relaxed' ? 'Rahat' : 'Normal'}`,
+    `Tempo: ${state.tempoMode === 'relaxed' ? 'Rahat' : 'Normal'} | Çubuk: ${state.barStyle === 'hidden' ? 'Gizli' : (state.barStyle === 'normal' ? 'Normal' : 'Çok Hafif')}`,
     '',
-    `🛒 Liste (Sev.${state.pazarLevel}): Hatasız ${pctText(w.pazarCleanRounds, w.pazarRounds)} | Tek Tek ${pctText(w.pazarOneByOneClean, w.pazarOneByOneRounds)} | Önceki Tur ${pctText(w.delayedCorrect, w.delayedTotal)}`,
-    `⚡ 9-Nokta (Sev.${flashToSpeedLevel(state.flashMs)}): Aktif ${(state.flashMs/1000).toFixed(2)} sn / En İyi ${(state.bestFlashMs/1000).toFixed(2)} sn | Hatasız ${pctText(w.speedCleanRounds, w.speedRounds)}${flashMed ? ` | Medyan ${(flashMed/1000).toFixed(2)} sn` : ''}`,
-    `🧭 Mekan (Sev.${state.spatialLevel}): İlk Deneme ${pctText(w.spatialHits, w.spatialTotalItems)} | Hatasız ${pctText(w.spatialClean, w.spatialRounds)}`,
-    `🚦 Işık (Sev.${state.trafficLevel}): Bekleme ${pctText(noGoCorrect, w.trafficNoGoTotal)} | Yeşil ${pctText(w.trafficHits, w.trafficGoTotal)}${trafficMed ? ` | Medyan Tepki ${(trafficMed/1000).toFixed(2)} sn` : ''}`
+    `🛒 Liste (Sev.${state.pazarLevel}): Hatasız ${pctText(w.pazarCleanRounds, w.pazarRounds)} | Önceki Tur ${pctText(w.delayedCorrect, w.delayedTotal)}`,
+    `⚡ 9-Nokta (Sev.${flashToSpeedLevel(state.flashMs)}): Aktif ${(state.flashMs/1000).toFixed(2)} / En İyi ${(state.bestFlashMs/1000).toFixed(2)} sn${flashMed ? ` | Medyan ${(flashMed/1000).toFixed(2)} sn` : ''}`,
+    `🧭 Mekan (Sev.${state.spatialLevel}): İlk Deneme ${pctText(w.spatialHits, w.spatialTotalItems)}`,
+    `🚦 Işık (Sev.${state.trafficLevel}): Bekleme ${pctText(noGoCorrect, w.trafficNoGoTotal)} | Yeşil ${pctText(w.trafficHits, w.trafficGoTotal)}${trafficMed ? ` | Medyan ${(trafficMed/1000).toFixed(2)} sn` : ''}`,
+    `🔀 Kural (Sev.${state.ruleLevel}): Doğruluk ${pctText(w.ruleCorrect, w.ruleTotal)} | Geçiş ${pctText(w.ruleSwitchCorrect, w.ruleSwitchTotal)}`,
+    `🗂️ Kategori (Sev.${state.catLevel}): Doğruluk ${pctText(w.catHits, w.catTotal)} | Aykırı ${pctText(w.catOddCorrect, w.catOddTotal)}`,
+    `🔄 Şekil (Sev.${state.rotLevel}): Doğruluk ${pctText(w.rotHits, w.rotTotal)} | Hatasız ${pctText(w.rotCleanRounds, w.rotRounds)}`,
+    `🔢 Sıra (Sev.${state.seqLevel}): Hatasız ${pctText(w.seqCleanRounds, w.seqRounds)}${seqMed ? ` | Medyan ${(seqMed/1000).toFixed(1)} sn` : ''}`
   ].join('\n');
 }
 
@@ -2720,23 +3677,16 @@ function getBackupPayload() {
 }
 
 function copyBackupJson() {
-  const payload = getBackupPayload();
-  backupTextareaEl.value = payload;
+  const payload = getBackupPayload(); backupTextareaEl.value = payload;
   robustCopy(payload, backupTextareaEl).then(ok => {
-    backupMsgEl.textContent = ok
-      ? 'Yedek JSON panoya kopyalandı ve kutuya yerleştirildi.'
-      : 'Otomatik kopyalanamadı; yukarıdaki kutudan seçip kopyalayabilirsiniz.';
+    backupMsgEl.textContent = ok ? 'Yedek JSON panoya kopyalandı ve kutuya yerleştirildi.' : 'Otomatik kopyalanamadı; yukarıdaki kutudan seçip kopyalayabilirsiniz.';
     backupMsgEl.className = 'ver-note ' + (ok ? 'ok' : 'err');
   });
 }
 
 function restoreFromTextarea() {
   const raw = (backupTextareaEl.value || '').trim();
-  if (!raw) {
-    backupMsgEl.textContent = 'Lütfen önce yedek JSON metnini yukarıdaki kutuya yapıştırın.';
-    backupMsgEl.className = 'ver-note err';
-    return;
-  }
+  if (!raw) { backupMsgEl.textContent = 'Lütfen önce yedek JSON metnini yukarıdaki kutuya yapıştırın.'; backupMsgEl.className = 'ver-note err'; return; }
   applyImportedJson(raw);
 }
 
@@ -2744,22 +3694,10 @@ function applyImportedJson(rawText) {
   try {
     const parsed = JSON.parse(rawText);
     const next = parsed && parsed.data ? parsed.data : parsed;
-    if (!next || typeof next !== 'object' || !next.dailyLogs) {
-      backupMsgEl.textContent = 'Geçersiz yedek formatı (dailyLogs bulunamadı).';
-      backupMsgEl.className = 'ver-note err';
-      return;
-    }
-    state = migrateParsedState(next);
-    safeSave();
-    updateHeader();
-    updateTempoUI();
-    openReport();
-    backupMsgEl.textContent = 'Yedek başarıyla geri yüklendi!';
-    backupMsgEl.className = 'ver-note ok';
-  } catch (e) {
-    backupMsgEl.textContent = 'JSON okunamadı; metnin eksiksiz olduğundan emin olun.';
-    backupMsgEl.className = 'ver-note err';
-  }
+    if (!next || typeof next !== 'object' || !next.dailyLogs) { backupMsgEl.textContent = 'Geçersiz yedek formatı (dailyLogs bulunamadı).'; backupMsgEl.className = 'ver-note err'; return; }
+    state = migrateParsedState(next); safeSave(); updateHeader(); updateTempoUI(); updateBarSettingsUI(); openReport(false);
+    backupMsgEl.textContent = 'Yedek başarıyla geri yüklendi!'; backupMsgEl.className = 'ver-note ok';
+  } catch (e) { backupMsgEl.textContent = 'JSON okunamadı; metnin eksiksiz olduğundan emin olun.'; backupMsgEl.className = 'ver-note err'; }
 }
 
 function exportBackupFile() {
@@ -2767,29 +3705,18 @@ function exportBackupFile() {
     const payload = getBackupPayload();
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `zihin_egzersizi_yedek_${getLocalDateKey(0)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    const a = document.createElement('a'); a.href = url; a.download = `zihin_egzersizi_yedek_${getLocalDateKey(0)}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
     backupMsgEl.textContent = 'Dosya indirme denendi. Android uygulamada inmezse "Yedeği Kopyala"yı kullanın.';
     backupMsgEl.className = 'ver-note ok';
-  } catch (e) {
-    backupMsgEl.textContent = 'Dosya oluşturulamadı; "Yedeği Kopyala"yı kullanın.';
-    backupMsgEl.className = 'ver-note err';
-  }
+  } catch (e) { backupMsgEl.textContent = 'Dosya oluşturulamadı; "Yedeği Kopyala"yı kullanın.'; backupMsgEl.className = 'ver-note err'; }
 }
 
 function importBackupFile(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => {
-    applyImportedJson(String(reader.result));
-    event.target.value = '';
-  };
+  reader.onload = () => { applyImportedJson(String(reader.result)); event.target.value = ''; };
   reader.readAsText(file);
 }
 
