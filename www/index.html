@@ -1,12 +1,15 @@
 <!DOCTYPE html>
-<!-- BeyinDostu / Zihin Egzersizi - Sürüm: v4.1 -->
-<!-- Taban: v4.0 (3 mod iyileştirmesi ve raporlama düzeltmesi, storage: zihin_klinik_v4) -->
+<!-- Zihin Egzersizi - Sürüm: v4.2 -->
+<!-- Taban: v4.1 temiz yapı + v4.0 orijinal 9-Nokta (SPEED_CENTER_PAIRS & 360x360 arena) geri yüklemesi -->
+<!-- Kayıt Anahtarı: zihin_klinik_v4 (v4.0 ve v4.1 verileriyle geriye dönük uyumlu) -->
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0B1120">
-<title>Zihin Egzersizi v4.1</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Zihin Egzersizi v4.2</title>
 <style>
   :root {
     --bg: #0B1120;
@@ -18,7 +21,11 @@
     --dim: #94A3B8;
     --accent: #FBBF24;
     --accent-dark: #0F172A;
-    --ok-bg: #16A34A;
+    --accent-blue: #38BDF8;
+    --ok-bg: #15803D;
+    --ok-border: #4ADE80;
+    --err-bg: #B45309;
+    --err-border: #FBBF24;
   }
 
   * {
@@ -36,12 +43,13 @@
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     touch-action: manipulation;
+    overflow-x: hidden;
   }
 
   body {
     display: flex;
     justify-content: center;
-    padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+    padding: max(10px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
   }
 
   .app {
@@ -49,17 +57,18 @@
     max-width: 500px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
+  /* Sekmeler */
   .mode-tabs {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    gap: 5px;
     background: var(--surface-soft);
     border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 5px;
+    padding: 4px;
   }
 
   .tab-btn {
@@ -70,13 +79,13 @@
     font-weight: 700;
     min-height: 44px;
     border-radius: 999px;
-    padding: 6px 4px;
+    padding: 6px 2px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    transition: background 0.18s ease, color 0.18s ease;
+    gap: 3px;
+    transition: background 0.16s ease, color 0.16s ease;
     white-space: nowrap;
   }
 
@@ -85,13 +94,16 @@
     color: var(--accent-dark);
   }
 
+  /* Durum Çubuğu & Tempo */
   .status-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 2px 8px 6px;
-    border-bottom: 1px solid rgba(51, 65, 85, 0.7);
-    font-size: 16px;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2px 6px 6px;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+    font-size: 15px;
     font-weight: 600;
     color: var(--muted);
   }
@@ -101,6 +113,52 @@
     font-weight: 800;
   }
 
+  .goal-ok {
+    color: #4ADE80 !important;
+  }
+
+  .tempo-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+  }
+
+  .tempo-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dim);
+  }
+
+  .tempo-toggle {
+    display: inline-flex;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .tempo-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    min-height: 32px;
+  }
+
+  .tempo-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  /* Yönerge & Rozet */
   .instruction-wrap {
     min-height: 58px;
     display: flex;
@@ -109,12 +167,12 @@
     justify-content: center;
     gap: 6px;
     text-align: center;
-    padding: 2px 6px;
+    padding: 2px 4px;
   }
 
   #rule-badge {
     display: none;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 800;
     color: var(--accent-dark);
     background: var(--accent);
@@ -123,10 +181,20 @@
     letter-spacing: 0.2px;
   }
 
+  #rule-badge.warn {
+    background: #F59E0B;
+    color: #0F172A;
+  }
+
+  #rule-badge.practice {
+    background: #38BDF8;
+    color: #082F49;
+  }
+
   #instruction {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 800;
-    line-height: 1.3;
+    line-height: 1.32;
     color: var(--accent);
     margin: 0;
   }
@@ -138,7 +206,7 @@
   #progress-wrap {
     display: none;
     width: 100%;
-    height: 8px;
+    height: 9px;
     background: var(--surface);
     border-radius: 999px;
     overflow: hidden;
@@ -150,40 +218,20 @@
     width: 100%;
     background: linear-gradient(90deg, var(--accent), #FDE68A);
     transform-origin: left center;
-    transition: width 0.08s linear;
   }
 
+  /* Sahne */
   .stage {
     width: 100%;
-    min-height: 330px;
+    min-height: 340px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    position: relative;
   }
 
-  #seq-chain {
-    display: none;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 12px;
-    width: 100%;
-  }
-
-  .seq-chip {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 6px 10px;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text);
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
+  /* Liste Modu Kartlar */
   .card-grid {
     width: 100%;
     display: grid;
@@ -193,12 +241,20 @@
 
   .card-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
 
+  .card-grid.single-focus {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-height: 230px;
+  }
+
   .item-card {
     position: relative;
     background: var(--surface);
     border: 2px solid var(--border);
     border-radius: 16px;
-    min-height: 108px;
+    min-height: 106px;
     padding: 12px 6px 10px;
     display: flex;
     flex-direction: column;
@@ -206,81 +262,236 @@
     justify-content: center;
     gap: 6px;
     cursor: pointer;
-    transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     text-align: center;
   }
 
+  .item-card.single-card {
+    width: 230px;
+    min-height: 224px;
+    border-width: 3px;
+    border-radius: 24px;
+    border-color: var(--accent);
+    background: #1F2A40;
+    box-shadow: 0 10px 28px rgba(251, 191, 36, 0.22);
+    gap: 10px;
+    padding: 20px 12px 16px;
+    cursor: default;
+    overflow: hidden;
+  }
+
+  .item-card.single-card .emoji { font-size: 74px; line-height: 1.05; }
+  .item-card.single-card .label { font-size: 24px; font-weight: 800; }
+
+  .seq-card-progress {
+    width: 100%;
+    height: 7px;
+    background: #0F172A;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+    border: 1px solid #334155;
+  }
+
+  .seq-card-progress-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--accent), #FDE68A);
+  }
+
   .item-card:active { transform: scale(0.96); }
+  .item-card.single-card:active { transform: none; }
   .item-card .emoji { font-size: 40px; line-height: 1.1; }
   .item-card .label { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.2; }
-  .item-card.selected { background: var(--ok-bg); border-color: #4ADE80; }
-  .item-card.preview-target { border-color: var(--accent); background: #1F2A40; box-shadow: 0 0 12px rgba(251, 191, 36, 0.25); }
+  .item-card.selected,
+  .item-card.correct { background: var(--ok-bg); border-color: var(--ok-border); }
+  .item-card.preview-target {
+    border-color: var(--accent);
+    background: #1F2A40;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.24);
+    cursor: default;
+  }
 
   .item-card .order-badge {
     position: absolute;
-    top: -10px;
+    top: -11px;
     right: 6px;
     background: var(--accent);
     color: var(--accent-dark);
     font-size: 12px;
     font-weight: 900;
-    padding: 3px 8px;
+    padding: 3px 9px;
     border-radius: 999px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     z-index: 2;
   }
 
+  .item-card.single-card .order-badge {
+    position: static;
+    transform: none;
+    font-size: 14px;
+    padding: 4px 14px;
+    margin-bottom: 2px;
+  }
+
+  .blank-gap-box {
+    width: 140px;
+    height: 140px;
+    border-radius: 22px;
+    border: 2px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--dim);
+    font-size: 32px;
+    font-weight: 700;
+  }
+
+  /* 9-Nokta (Orijinal v4.0 Çift Görev Arenası) */
+  #speed-wrap {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #speed-arena {
+    position: relative;
+    width: 100%;
+    max-width: 344px;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+    background: #0F172A;
+    border: 3px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+  }
+
+  .speed-slot {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 2px dashed #475569;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    color: #94A3B8;
+    transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .speed-slot.center-slot {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border: 3px solid var(--accent);
+    width: 84px;
+    height: 84px;
+    color: var(--text);
+    font-size: 36px;
+    font-weight: 800;
+  }
+
+  .speed-slot.center-slot.fixation-focus {
+    box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.28);
+  }
+
+  .speed-slot.grid-0 { top: 14px; left: 14px; }
+  .speed-slot.grid-1 { top: 14px; left: 50%; transform: translateX(-50%); }
+  .speed-slot.grid-2 { top: 14px; right: 14px; }
+  .speed-slot.grid-3 { top: 50%; left: 14px; transform: translateY(-50%); }
+  .speed-slot.grid-5 { top: 50%; right: 14px; transform: translateY(-50%); }
+  .speed-slot.grid-6 { bottom: 14px; left: 14px; }
+  .speed-slot.grid-7 { bottom: 14px; left: 50%; transform: translateX(-50%); }
+  .speed-slot.grid-8 { bottom: 14px; right: 14px; }
+
+  .speed-distractor {
+    color: #64748B;
+    font-size: 20px;
+    opacity: 0.72;
+    line-height: 1;
+  }
+
+  .speed-slot.clickable {
+    cursor: pointer;
+    border-style: solid;
+    border-color: var(--accent-blue);
+    color: #CBD5E1;
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  .speed-slot.clickable:active { filter: brightness(1.12); }
+
+  .speed-slot.correct {
+    background-color: var(--ok-bg);
+    border-color: var(--ok-border);
+    color: #F8FAFC;
+    border-style: solid;
+  }
+
+  .speed-slot.wrong-shake {
+    background-color: var(--err-bg);
+    border-color: var(--err-border);
+    animation: gentleShake 0.4s ease;
+  }
+
+  .speed-choice-row {
+    display: none;
+    gap: 12px;
+    max-width: 344px;
+    width: 100%;
+    margin: 2px auto 0;
+  }
+
+  #speed-retry-wrap {
+    display: none;
+    max-width: 344px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .btn-inline-soft {
+    background: rgba(148, 163, 184, 0.14);
+    color: #E2E8F0;
+    border: 1.5px solid #475569;
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 14.5px;
+    font-weight: 700;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  /* İpuçları & Sarsılma */
   .item-card.hint-pulse,
   .spatial-cell.hint-pulse {
-    border-color: var(--accent, #FBBF24) !important;
-    box-shadow: 0 0 16px rgba(251, 191, 36, 0.75);
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 16px rgba(251, 191, 36, 0.8);
     animation: hintGlow 1s ease-in-out infinite;
     z-index: 3;
   }
 
   @keyframes hintGlow {
-    0%, 100% { border-color: var(--accent, #FBBF24); transform: scale(1); }
+    0%, 100% { border-color: var(--accent); transform: scale(1); }
     50% { border-color: #FDE68A; transform: scale(1.03); }
   }
 
-  .wrong-shake { animation: shake 0.34s ease-in-out; }
+  .wrong-shake { animation: gentleShake 0.36s ease-in-out; }
 
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-6px); }
-    40% { transform: translateX(6px); }
-    60% { transform: translateX(-4px); }
-    80% { transform: translateX(4px); }
+  @keyframes gentleShake {
+    0%, 100% { margin-left: 0; }
+    20% { margin-left: -5px; }
+    40% { margin-left: 5px; }
+    60% { margin-left: -3px; }
+    80% { margin-left: 3px; }
   }
 
-  .dots-grid {
-    width: 100%;
-    max-width: 340px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    padding: 10px 0;
-  }
-
-  .dot-cell {
-    aspect-ratio: 1 / 1;
-    border-radius: 50%;
-    background: var(--surface);
-    border: 3px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    font-weight: 900;
-    cursor: pointer;
-    transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
-  }
-
-  .dot-cell:active { transform: scale(0.94); }
-  .dot-cell.target { background: var(--accent); border-color: #FEF08A; color: var(--accent-dark); box-shadow: 0 0 22px rgba(251, 191, 36, 0.7); }
-  .dot-cell.distractor { background: #334155; border-color: #60A5FA; color: #93C5FD; }
-  .dot-cell.hit { background: var(--ok-bg); border-color: #4ADE80; color: #FFFFFF; }
-
+  /* Mekan Modu */
   .spatial-grid {
     width: 100%;
     display: grid;
@@ -293,22 +504,22 @@
     background: var(--surface);
     border: 2px solid var(--border);
     border-radius: 16px;
-    min-height: 92px;
+    min-height: 90px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 4px;
     cursor: pointer;
-    transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+    transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease;
     text-align: center;
     padding: 6px 4px;
   }
 
   .spatial-cell:active { transform: scale(0.96); }
-  .spatial-cell .emoji { font-size: 38px; line-height: 1.1; }
+  .spatial-cell .emoji { font-size: 36px; line-height: 1.1; }
   .spatial-cell .label { font-size: 13px; font-weight: 700; color: var(--muted); }
-  .spatial-cell.found { background: var(--ok-bg); border-color: #4ADE80; }
+  .spatial-cell.found { background: var(--ok-bg); border-color: var(--ok-border); }
   .spatial-cell.found .label { color: #FFFFFF; }
   .spatial-cell.empty-mark { color: var(--dim); font-size: 22px; font-weight: 700; }
 
@@ -329,58 +540,111 @@
 
   .spatial-prompt-card .emoji { font-size: 34px; }
 
+  /* Işık / Trafik Modu (Yaşlı Dostu) */
   .traffic-stage {
     display: none;
     width: 100%;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
   }
 
+  .traffic-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .legend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    border: 1.5px solid var(--border);
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .legend-pill.go { border-color: #22C55E; color: #86EFAC; }
+  .legend-pill.wait-red { border-color: #EF4444; color: #FCA5A5; }
+  .legend-pill.wait-yellow { border-color: #F59E0B; color: #FDE68A; }
+
   .traffic-housing {
-    width: 190px;
+    width: 164px;
     background: #111827;
     border: 3px solid var(--border);
-    border-radius: 36px;
-    padding: 18px 24px;
+    border-radius: 34px;
+    padding: 14px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    gap: 12px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
   }
 
   .lamp {
-    width: 78px;
-    height: 78px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     background: #1F2937;
     border: 3px solid #374151;
-    transition: background 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 900;
+    color: transparent;
+    transition: background 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, transform 0.14s ease, color 0.14s ease;
   }
 
-  .lamp.red.on { background: #EF4444; border-color: #FCA5A5; box-shadow: 0 0 28px rgba(239, 68, 68, 0.85); transform: scale(1.04); }
-  .lamp.yellow.on { background: #F59E0B; border-color: #FDE68A; box-shadow: 0 0 28px rgba(245, 158, 11, 0.85); transform: scale(1.04); }
-  .lamp.green.on { background: #22C55E; border-color: #86EFAC; box-shadow: 0 0 28px rgba(34, 197, 94, 0.85); transform: scale(1.04); }
+  .lamp.red.on {
+    background: #EF4444;
+    border-color: #FCA5A5;
+    color: #FFFFFF;
+    box-shadow: 0 0 28px rgba(239, 68, 68, 0.85);
+    transform: scale(1.05);
+  }
+
+  .lamp.yellow.on {
+    background: #F59E0B;
+    border-color: #FDE68A;
+    color: #0F172A;
+    box-shadow: 0 0 28px rgba(245, 158, 11, 0.85);
+    transform: scale(1.05);
+  }
+
+  .lamp.green.on {
+    background: #22C55E;
+    border-color: #86EFAC;
+    color: #052E16;
+    box-shadow: 0 0 28px rgba(34, 197, 94, 0.85);
+    transform: scale(1.05);
+  }
 
   .traffic-tap-btn {
     width: 100%;
     max-width: 320px;
     min-height: 76px;
     border-radius: 18px;
-    border: 2px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    font-size: 22px;
+    border: 2.5px solid var(--border);
+    background: #131B2C;
+    color: var(--dim);
+    font-size: 20px;
     font-weight: 900;
     cursor: pointer;
-    letter-spacing: 0.4px;
-    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    letter-spacing: 0.3px;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
 
-  .traffic-tap-btn:active { transform: scale(0.97); }
-  .traffic-tap-btn.ready { border-color: #64748B; }
-  .traffic-tap-btn.ok-flash { background: var(--ok-bg); border-color: #4ADE80; color: #FFFFFF; }
+  .traffic-tap-btn.idle { background: #131B2C; border-color: #334155; color: #64748B; }
+  .traffic-tap-btn.armed { background: var(--surface); border-color: #94A3B8; color: var(--text); }
+  .traffic-tap-btn.armed:active { transform: scale(0.97); }
+  .traffic-tap-btn.ok-flash { background: var(--ok-bg); border-color: var(--ok-border); color: #FFFFFF; }
   .traffic-tap-btn.warn-flash { background: #7C2D12; border-color: #FDBA74; color: #FFEDD5; }
 
   .traffic-meta {
@@ -391,12 +655,13 @@
     color: var(--muted);
   }
 
+  /* Kontroller */
   .controls {
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 6px;
+    gap: 9px;
+    margin-top: 4px;
   }
 
   .btn-primary {
@@ -421,13 +686,26 @@
     border-radius: 14px;
     background: var(--surface-soft);
     color: var(--muted);
-    font-size: 16px;
+    font-size: 15.5px;
     font-weight: 700;
     cursor: pointer;
     transition: transform 0.12s ease;
   }
 
   .btn-secondary:active { transform: scale(0.98); }
+
+  .btn-pause {
+    display: none;
+    width: 100%;
+    min-height: 48px;
+    border: 1.5px solid #475569;
+    border-radius: 14px;
+    background: var(--surface-soft);
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
 
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
@@ -437,10 +715,16 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     cursor: pointer;
     padding: 8px 10px;
+  }
+
+  .btn-small.accent {
+    background: var(--accent);
+    color: var(--accent-dark);
+    border-color: var(--accent);
   }
 
   .intro-box {
@@ -448,23 +732,62 @@
     background: var(--surface-soft);
     border: 1px solid var(--border);
     border-radius: 18px;
-    padding: 20px 18px;
+    padding: 18px 16px;
     text-align: center;
     line-height: 1.55;
     color: var(--muted);
-    font-size: 16px;
+    font-size: 15.5px;
   }
 
-  .intro-box .big-icon { font-size: 46px; display: block; margin-bottom: 8px; }
+  .intro-box .big-icon { font-size: 44px; display: block; margin-bottom: 6px; }
   .intro-box strong { color: var(--text); }
+  .intro-sub {
+    display: block;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(51, 65, 85, 0.7);
+    font-size: 13.5px;
+    color: var(--dim);
+  }
 
+  /* Duraklatma Ekranı */
+  .pause-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.88);
+    z-index: 120;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .pause-overlay.open { display: flex; }
+
+  .pause-card {
+    width: 100%;
+    max-width: 360px;
+    background: #0F172A;
+    border: 2px solid var(--accent);
+    border-radius: 22px;
+    padding: 24px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .pause-card h2 { margin: 0; font-size: 22px; color: var(--accent); }
+  .pause-card p { margin: 0; font-size: 15px; color: var(--muted); line-height: 1.45; }
+
+  /* Rapor Modalı */
   .modal-backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 23, 0.85);
+    background: rgba(2, 6, 23, 0.86);
     z-index: 100;
-    padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+    padding: max(16px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
     overflow-y: auto;
   }
 
@@ -479,7 +802,7 @@
     padding: 18px 16px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
 
   .modal-head {
@@ -490,7 +813,7 @@
     padding-bottom: 10px;
   }
 
-  .modal-head h2 { margin: 0; font-size: 18px; color: var(--accent); }
+  .modal-head h2 { margin: 0; font-size: 17.5px; color: var(--accent); }
 
   .close-btn {
     border: 1px solid var(--border);
@@ -499,43 +822,73 @@
     border-radius: 10px;
     min-width: 40px;
     min-height: 40px;
-    font-size: 18px;
+    font-size: 19px;
     font-weight: 800;
     cursor: pointer;
   }
 
-  #report-content { display: flex; flex-direction: column; gap: 12px; }
+  #report-content { display: flex; flex-direction: column; gap: 11px; }
 
   .report-card {
     background: var(--surface-soft);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 12px 14px;
+    padding: 12px 13px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
   }
 
-  .report-card h3 { margin: 0; font-size: 15px; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
-  .report-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .report-card h3 {
+    margin: 0;
+    font-size: 15px;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
 
-  .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 4px; }
+  .report-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .metric-box { background: var(--surface); border: 1px solid rgba(51, 65, 85, 0.8); border-radius: 10px; padding: 8px 10px; }
-  .metric-box .m-label { font-size: 12px; color: var(--dim); }
+  .metric-box .m-label { font-size: 11.5px; color: var(--dim); }
   .metric-box .m-val { font-size: 16px; font-weight: 800; color: var(--accent); margin-top: 2px; }
 
-  .trend-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 76px; margin-top: 6px; padding-top: 8px; }
+  .trend-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 76px; margin-top: 4px; padding-top: 8px; }
   .t-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
   .t-bar { width: 100%; max-width: 28px; min-height: 4px; background: var(--accent); border-radius: 6px 6px 2px 2px; }
   .t-bar.empty { background: #334155; }
   .t-day { font-size: 11px; color: var(--dim); }
-  .ver-note { font-size: 12px; color: var(--dim); text-align: center; }
+
+  .backup-textarea {
+    width: 100%;
+    min-height: 92px;
+    background: #0B1120;
+    color: #E2E8F0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    resize: vertical;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .ver-note { font-size: 12px; color: var(--dim); text-align: center; min-height: 16px; }
+  .ver-note.ok { color: #4ADE80; }
+  .ver-note.err { color: #FCA5A5; }
 
   @media (max-width: 360px) {
     .tab-btn { font-size: 11.5px; gap: 2px; }
-    .item-card { min-height: 98px; }
+    .item-card { min-height: 96px; }
     .item-card .emoji { font-size: 34px; }
-    .item-card .label { font-size: 13.5px; }
+    .item-card .label { font-size: 13px; }
+    .speed-slot { width: 64px; height: 64px; font-size: 28px; }
+    .speed-slot.center-slot { width: 76px; height: 76px; font-size: 32px; }
+    .legend-pill { font-size: 12.5px; padding: 5px 10px; }
   }
 </style>
 </head>
@@ -551,7 +904,15 @@
 
   <div class="status-bar">
     <div>Seviye: <span class="val" id="level-val">1</span></div>
-    <div>Bugün: <span class="val" id="today-val">0 Tur</span></div>
+    <div>Bugün: <span class="val" id="today-val">0 / 10 Tur</span></div>
+  </div>
+
+  <div class="tempo-row" id="tempo-row">
+    <span class="tempo-label">Tempo:</span>
+    <div class="tempo-toggle">
+      <button class="tempo-btn active" id="tempo-relaxed" onclick="setTempoMode('relaxed')">🐢 Rahat</button>
+      <button class="tempo-btn" id="tempo-normal" onclick="setTempoMode('normal')">⚡ Normal</button>
+    </div>
   </div>
 
   <div class="instruction-wrap">
@@ -562,17 +923,37 @@
   <div id="progress-wrap"><div id="progress-bar"></div></div>
 
   <div class="stage" id="stage">
-    <div id="seq-chain"></div>
     <div id="spatial-prompt" class="spatial-prompt-card"></div>
     <div id="game-grid"></div>
 
+    <!-- Mod 2: 9-Nokta (Orijinal v4.0 Çift Görev Arenası) -->
+    <div id="speed-wrap">
+      <div id="speed-arena">
+        <div id="slot-0" class="speed-slot grid-0" onclick="handleCornerPick(0)"></div>
+        <div id="slot-1" class="speed-slot grid-1" onclick="handleCornerPick(1)"></div>
+        <div id="slot-2" class="speed-slot grid-2" onclick="handleCornerPick(2)"></div>
+        <div id="slot-3" class="speed-slot grid-3" onclick="handleCornerPick(3)"></div>
+        <div id="slot-center" class="speed-slot center-slot">?</div>
+        <div id="slot-5" class="speed-slot grid-5" onclick="handleCornerPick(5)"></div>
+        <div id="slot-6" class="speed-slot grid-6" onclick="handleCornerPick(6)"></div>
+        <div id="slot-7" class="speed-slot grid-7" onclick="handleCornerPick(7)"></div>
+        <div id="slot-8" class="speed-slot grid-8" onclick="handleCornerPick(8)"></div>
+      </div>
+      <div id="speed-choices" class="speed-choice-row"></div>
+      <div id="speed-retry-wrap">
+        <button type="button" class="btn-inline-soft" onclick="retrySpeedFlash()">👁️ Gözümden kaçtı, tekrar göster</button>
+      </div>
+    </div>
+
+    <!-- Mod 4: Işık (Yaşlı Dostu Go/No-Go) -->
     <div id="traffic-stage" class="traffic-stage">
+      <div id="traffic-legend" class="traffic-legend"></div>
       <div class="traffic-housing" aria-live="polite">
         <div class="lamp red" id="lamp-red"></div>
         <div class="lamp yellow" id="lamp-yellow"></div>
         <div class="lamp green" id="lamp-green"></div>
       </div>
-      <button id="traffic-tap-btn" class="traffic-tap-btn ready" onclick="handleTrafficTap()">DOKUN</button>
+      <button id="traffic-tap-btn" class="traffic-tap-btn idle" onclick="handleTrafficTap()">HAZIR OLUN</button>
       <div class="traffic-meta">
         <span id="traffic-step-text">0 / 0</span>
         <span id="traffic-score-text">Doğru: 0</span>
@@ -584,11 +965,23 @@
 
   <div class="controls">
     <button id="main-btn" class="btn-primary" onclick="startCurrentMode()">Başla</button>
+    <button id="pause-btn" class="btn-pause" onclick="togglePause(true)">⏸ Duraklat</button>
     <button id="report-btn" class="btn-secondary" onclick="openReport()">Bilişsel Gelişim Raporu (Aile İçin)</button>
   </div>
 
 </div>
 
+<!-- Duraklatma Katmanı -->
+<div class="pause-overlay" id="pause-overlay">
+  <div class="pause-card">
+    <h2>⏸ Oyun Duraklatıldı</h2>
+    <p id="pause-msg">Hazır olduğunuzda kaldığınız yerden rahatça devam edebilirsiniz.</p>
+    <button class="btn-primary" onclick="togglePause(false)">▶ Devam Et</button>
+    <button class="btn-secondary" onclick="showModeIntro()">Ana Ekrana Dön</button>
+  </div>
+</div>
+
+<!-- Rapor & Yedekleme Modalı -->
 <div class="modal-backdrop" id="report-modal" onclick="if(event.target===this) closeReport()">
   <div class="modal">
     <div class="modal-head">
@@ -596,24 +989,39 @@
       <button class="close-btn" onclick="closeReport()" aria-label="Kapat">×</button>
     </div>
     <div id="report-content"></div>
+
     <div class="report-card">
-      <h3>💾 Veri Yedekleme</h3>
-      <p>Tüm gelişim geçmişini cihazınıza indirebilir veya daha önce aldığınız yedeği geri yükleyebilirsiniz.</p>
+      <h3>📤 Aile Özeti (WhatsApp / Notlar)</h3>
+      <p>Son 7 günlük kısa gelişim özetini panoya kopyalayıp WhatsApp veya Notlar'a yapıştırabilirsiniz.</p>
+      <button class="btn-small accent" onclick="copyWhatsappSummary()">📋 WhatsApp Özetini Kopyala</button>
+      <div id="wa-msg" class="ver-note"></div>
+    </div>
+
+    <div class="report-card">
+      <h3>💾 Veri Yedekleme (Android Uyumlu)</h3>
+      <p>Yedek kodunu kopyalayıp güvenli bir yere yapıştırabilir veya elinizdeki JSON yedeğini aşağıya yapıştırıp geri yükleyebilirsiniz.</p>
       <div class="btn-row">
-        <button class="btn-small" onclick="exportBackup()">Yedek İndir (.json)</button>
-        <button class="btn-small" onclick="document.getElementById('import-file').click()">Yedek Yükle</button>
+        <button class="btn-small accent" onclick="copyBackupJson()">📋 Yedeği Kopyala</button>
+        <button class="btn-small" onclick="restoreFromTextarea()">↩ Metinden Yükle</button>
       </div>
-      <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importBackup(event)">
+      <textarea id="backup-textarea" class="backup-textarea" placeholder="Yedeği Kopyala tuşuna basınca burada görünür. Geri yüklemek için JSON yedeğinizi buraya yapıştırıp 'Metinden Yükle'ye basın."></textarea>
+      <div class="btn-row">
+        <button class="btn-small" onclick="exportBackupFile()">Dosya İndir (.json)</button>
+        <button class="btn-small" onclick="document.getElementById('import-file').click()">Dosyadan Yükle</button>
+      </div>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importBackupFile(event)">
       <div id="backup-msg" class="ver-note"></div>
     </div>
-    <div class="ver-note">Zihin Egzersizi · Sürüm v4.1 (Yerel kayıt: zihin_klinik_v4)</div>
+
+    <div class="ver-note">Zihin Egzersizi · Sürüm v4.2 (Yerel kayıt: zihin_klinik_v4)</div>
   </div>
 </div>
 
 <script>
-const APP_VERSION = 'v4.1';
+const APP_VERSION = 'v4.2';
 const STORAGE_KEY = 'zihin_klinik_v4';
-const DELAYED_RECALL_GAP = 1; // Sadece 1 önceki normal Pazar turu sorulur
+const DAILY_GOAL = 10;
+const DELAYED_RECALL_GAP = 1; // Sadece 1 önceki normal Liste turu hatırlatılır
 
 const ITEM_POOL = [
   { id:'elma', emoji:'🍎', label:'Elma', cat:'meyve', grp:'red_round' },
@@ -716,27 +1124,60 @@ const ITEM_POOL = [
   { id:'bisiklet', emoji:'🚲', label:'Bisiklet', cat:'arac', grp:'bike' }
 ];
 
+// Orijinal v4.0 9-Nokta Merkez Nesne Çiftleri
+const SPEED_CENTER_PAIRS = [
+  [{ id: 'cay', name: 'Çay', emoji: '☕' }, { id: 'sut', name: 'Süt', emoji: '🥛' }],
+  [{ id: 'kirmizi_elma', name: 'Kırmızı Elma', emoji: '🍎' }, { id: 'yesil_elma', name: 'Yeşil Elma', emoji: '🍏' }],
+  [{ id: 'anahtar', name: 'Anahtar', emoji: '🔑' }, { id: 'kilit', name: 'Asma Kilit', emoji: '🔒' }],
+  [{ id: 'gozluk', name: 'Gözlük', emoji: '👓' }, { id: 'kol_saati', name: 'Saat', emoji: '⌚' }],
+  [{ id: 'gul', name: 'Gül', emoji: '🌹' }, { id: 'aycicegi', name: 'Ayçiçeği', emoji: '🌻' }],
+  [{ id: 'kedi', name: 'Kedi', emoji: '🐈' }, { id: 'kus', name: 'Kuş', emoji: '🐦' }],
+  [{ id: 'ekmek', name: 'Ekmek', emoji: '🍞' }, { id: 'peynir', name: 'Peynir', emoji: '🧀' }],
+  [{ id: 'gunes', name: 'Güneş', emoji: '☀️' }, { id: 'hilal', name: 'Ay Dede', emoji: '🌙' }],
+  [{ id: 'kitap', name: 'Kitap', emoji: '📖' }, { id: 'kalem', name: 'Kalem', emoji: '✏️' }],
+  [{ id: 'sapka', name: 'Şapka', emoji: '👒' }, { id: 'semsiye', name: 'Şemsiye', emoji: '☂️' }],
+  [{ id: 'mum', name: 'Mum', emoji: '🕯️' }, { id: 'ampul', name: 'Ampul', emoji: '💡' }],
+  [{ id: 'limon', name: 'Limon', emoji: '🍋' }, { id: 'cilek', name: 'Çilek', emoji: '🍓' }]
+];
+
 const levelValEl = document.getElementById('level-val');
 const todayValEl = document.getElementById('today-val');
+const tempoRowEl = document.getElementById('tempo-row');
+const tempoRelaxedBtn = document.getElementById('tempo-relaxed');
+const tempoNormalBtn = document.getElementById('tempo-normal');
 const ruleBadgeEl = document.getElementById('rule-badge');
 const instructionEl = document.getElementById('instruction');
 const progressWrapEl = document.getElementById('progress-wrap');
 const progressBarEl = document.getElementById('progress-bar');
-const seqChainEl = document.getElementById('seq-chain');
 const spatialPromptEl = document.getElementById('spatial-prompt');
 const gridEl = document.getElementById('game-grid');
 const introBoxEl = document.getElementById('intro-box');
 const mainBtn = document.getElementById('main-btn');
+const pauseBtn = document.getElementById('pause-btn');
+const pauseOverlayEl = document.getElementById('pause-overlay');
+const pauseMsgEl = document.getElementById('pause-msg');
+
+// 9-Nokta (v4.0) Elemanları
+const speedWrapEl = document.getElementById('speed-wrap');
+const speedChoicesEl = document.getElementById('speed-choices');
+const speedRetryWrapEl = document.getElementById('speed-retry-wrap');
+
+// Işık Elemanları
 const trafficStageEl = document.getElementById('traffic-stage');
+const trafficLegendEl = document.getElementById('traffic-legend');
 const lampRedEl = document.getElementById('lamp-red');
 const lampYellowEl = document.getElementById('lamp-yellow');
 const lampGreenEl = document.getElementById('lamp-green');
 const trafficTapBtn = document.getElementById('traffic-tap-btn');
 const trafficStepTextEl = document.getElementById('traffic-step-text');
 const trafficScoreTextEl = document.getElementById('traffic-score-text');
+
+// Rapor & Yedek Elemanları
 const reportModalEl = document.getElementById('report-modal');
 const reportContentEl = document.getElementById('report-content');
+const backupTextareaEl = document.getElementById('backup-textarea');
 const backupMsgEl = document.getElementById('backup-msg');
+const waMsgEl = document.getElementById('wa-msg');
 
 function getLocalDateKey(offsetDays = 0) {
   const d = new Date();
@@ -747,52 +1188,107 @@ function getLocalDateKey(offsetDays = 0) {
 function defaultDayLog() {
   return {
     totalRounds: 0,
-    pazarRounds: 0, pazarCleanRounds: 0, pazarSeqRounds: 0, pazarSeqClean: 0, pazarFreeRounds: 0, pazarFreeClean: 0, pazarMistakes: 0,
+    pazarRounds: 0, pazarCleanRounds: 0,
+    pazarFreeRounds: 0, pazarFreeClean: 0,
+    pazarSeqRounds: 0, pazarSeqClean: 0,
+    pazarOneByOneRounds: 0, pazarOneByOneClean: 0,
+    pazarReverseRounds: 0, pazarReverseClean: 0,
+    pazarMistakes: 0,
     delayedTotal: 0, delayedCorrect: 0,
-    speedRounds: 0, speedRts: [], speedMistakes: 0,
+    // 9-Nokta (v4.0 Dual-Task)
+    speedRounds: 0, speedCleanRounds: 0, speedMistakes: 0,
+    speedRetries: 0, speedFlashMsList: [],
+    // Mekan
     spatialRounds: 0, spatialClean: 0, spatialHits: 0, spatialTotalItems: 0,
-    trafficRounds: 0, trafficGoTotal: 0, trafficHits: 0, trafficOmissions: 0, trafficNoGoTotal: 0, trafficCommissions: 0, trafficRts: []
+    // Işık
+    trafficRounds: 0, trafficGoTotal: 0, trafficHits: 0, trafficOmissions: 0,
+    trafficNoGoTotal: 0, trafficCommissions: 0, trafficRts: []
   };
 }
 
 function defaultState() {
   return {
-    schemaVersion: 4.1,
-    pazarLevel: 1, pazarStreak: 0, pazarMissStreak: 0, pazarCompletedCount: 0, roundsSinceDelayed: 0, pazarHistoryQueue: [],
-    speedLevel: 1, speedStreak: 0, speedMissStreak: 0,
+    schemaVersion: 4.2,
+    tempoMode: 'relaxed',
+    pazarLevel: 1, pazarStreak: 0, pazarMissStreak: 0,
+    pazarPaceOffsetMs: 0, seqPerItemMs: 1950,
+    pazarCompletedCount: 0, roundsSinceDelayed: 0, pazarHistoryQueue: [],
+    // v4.0 9-Nokta durumu
+    flashMs: 1200, bestFlashMs: 1200,
+    speedStreakSuccess: 0, speedStreakFail: 0,
+    // Mekan & Işık
     spatialLevel: 1, spatialStreak: 0, spatialMissStreak: 0,
     trafficLevel: 1, trafficStreak: 0, trafficMissStreak: 0,
+    goalCelebratedDate: '',
     dailyLogs: {}
   };
 }
 
-let state = loadState();
-let currentMode = 'pazar';
-let roundToken = 0;
-let activeTimers = [];
-let activeIntervals = [];
-
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+function flashToSpeedLevel(ms) {
+  if (ms >= 1050) return 1;
+  if (ms >= 800) return 2;
+  if (ms >= 560) return 3;
+  if (ms >= 360) return 4;
+  return 5;
+}
+
+function migrateParsedState(rawObj) {
+  const base = defaultState();
+  if (!rawObj || typeof rawObj !== 'object') return base;
+  const merged = Object.assign(base, rawObj);
+
+  if (rawObj.level !== undefined && rawObj.pazarLevel === undefined) {
+    merged.pazarLevel = clamp(Number(rawObj.level) || 1, 1, 5);
+  }
+  merged.tempoMode = merged.tempoMode === 'normal' ? 'normal' : 'relaxed';
+  merged.pazarPaceOffsetMs = clamp(Number(merged.pazarPaceOffsetMs) || 0, -450, 900);
+  merged.seqPerItemMs = clamp(Number(merged.seqPerItemMs) || 1950, 1100, 3200);
+  merged.flashMs = clamp(Number(merged.flashMs) || 1200, 250, 1500);
+  merged.bestFlashMs = clamp(Number(merged.bestFlashMs) || merged.flashMs, 250, 1500);
+  merged.speedStreakSuccess = Number(merged.speedStreakSuccess) || 0;
+  merged.speedStreakFail = Number(merged.speedStreakFail) || 0;
+
+  ['pazarLevel', 'spatialLevel', 'trafficLevel'].forEach(k => {
+    merged[k] = clamp(Number(merged[k]) || 1, 1, 5);
+  });
+
+  if (!merged.dailyLogs || typeof merged.dailyLogs !== 'object') merged.dailyLogs = {};
+  Object.keys(merged.dailyLogs).forEach(dk => {
+    const entry = merged.dailyLogs[dk];
+    if (!entry || typeof entry !== 'object') { delete merged.dailyLogs[dk]; return; }
+    const norm = Object.assign(defaultDayLog(), entry);
+    if (entry.totalRounds === undefined && entry.rounds !== undefined) {
+      norm.totalRounds = Number(entry.rounds) || 0;
+    }
+    merged.dailyLogs[dk] = norm;
+  });
+
+  if (!Array.isArray(merged.pazarHistoryQueue)) merged.pazarHistoryQueue = [];
+  if (merged.pazarHistoryQueue.length > 1) {
+    merged.pazarHistoryQueue = [merged.pazarHistoryQueue[merged.pazarHistoryQueue.length - 1]];
+  }
+  merged.schemaVersion = 4.2;
+  return merged;
+}
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    const merged = Object.assign(defaultState(), JSON.parse(raw));
-    if (!merged.dailyLogs || typeof merged.dailyLogs !== 'object') merged.dailyLogs = {};
-    if (!Array.isArray(merged.pazarHistoryQueue)) merged.pazarHistoryQueue = [];
-    // v4.1: eski sürümde birikmiş geçmiş turları buda, sadece son normal tur kalsın
-    if (merged.pazarHistoryQueue.length > 1) {
-      merged.pazarHistoryQueue = [merged.pazarHistoryQueue[merged.pazarHistoryQueue.length - 1]];
-    }
-    ['pazarLevel','speedLevel','spatialLevel','trafficLevel'].forEach(k => {
-      merged[k] = clamp(Number(merged[k]) || 1, 1, 5);
-    });
-    return merged;
+    return migrateParsedState(JSON.parse(raw));
   } catch (e) {
     return defaultState();
   }
 }
+
+let state = loadState();
+let currentMode = 'pazar';
+let roundToken = 0;
+let roundActive = false;
+let isPaused = false;
+let onPauseResumeRestart = null;
 
 function safeSave() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -800,13 +1296,31 @@ function safeSave() {
 
 function getTodayLog() {
   const key = getLocalDateKey(0);
-  state.dailyLogs[key] = state.dailyLogs[key] ? Object.assign(defaultDayLog(), state.dailyLogs[key]) : defaultDayLog();
+  state.dailyLogs[key] = state.dailyLogs[key]
+    ? Object.assign(defaultDayLog(), state.dailyLogs[key])
+    : defaultDayLog();
   return state.dailyLogs[key];
 }
 
 function getTodayLogReadOnly() {
   const raw = state.dailyLogs[getLocalDateKey(0)];
   return raw ? Object.assign(defaultDayLog(), raw) : defaultDayLog();
+}
+
+function tempoFactor() {
+  return state.tempoMode === 'normal' ? 0.82 : 1.0;
+}
+
+function setTempoMode(mode) {
+  state.tempoMode = mode === 'normal' ? 'normal' : 'relaxed';
+  safeSave();
+  updateTempoUI();
+  if (!roundActive) showModeIntro();
+}
+
+function updateTempoUI() {
+  tempoRelaxedBtn.classList.toggle('active', state.tempoMode === 'relaxed');
+  tempoNormalBtn.classList.toggle('active', state.tempoMode === 'normal');
 }
 
 function shuffle(arr) {
@@ -825,43 +1339,161 @@ function median(values) {
   return s.length % 2 === 1 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
 }
 
+// Capacitor Haptics + Web Vibrate Yedeği
 function triggerHaptic(type) {
   try {
-    if (!navigator.vibrate) return;
-    if (type === 'tap') navigator.vibrate(18);
-    else if (type === 'ok') navigator.vibrate(32);
-    else if (type === 'error') navigator.vibrate([40, 40, 40]);
+    const capHaptics = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+    if (capHaptics) {
+      if (type === 'ok' && capHaptics.notification) {
+        capHaptics.notification({ type: 'SUCCESS' }).catch(() => {});
+        return;
+      }
+      if (type === 'error' && capHaptics.notification) {
+        capHaptics.notification({ type: 'WARNING' }).catch(() => {});
+        return;
+      }
+      if (capHaptics.impact) {
+        capHaptics.impact({ style: 'LIGHT' }).catch(() => {});
+        return;
+      }
+    }
+    if (navigator.vibrate) {
+      if (type === 'tap') navigator.vibrate(18);
+      else if (type === 'ok') navigator.vibrate(32);
+      else if (type === 'error') navigator.vibrate([45, 50, 45]);
+    }
   } catch (e) {}
 }
 
-function addTimer(fn, ms) { const id = setTimeout(fn, ms); activeTimers.push(id); return id; }
-function addInterval(fn, ms) { const id = setInterval(fn, ms); activeIntervals.push(id); return id; }
+// ===== DURAKLATILABİLİR ZAMANLAYICI =====
+let scheduledTasks = [];
+let progressState = null;
+let progressTickId = null;
+
+function addTimer(fn, ms, tokenOverride) {
+  const tok = tokenOverride !== undefined ? tokenOverride : roundToken;
+  const task = { fn, token: tok, remaining: Math.max(0, ms), startedAt: Date.now(), id: null };
+  if (!isPaused) {
+    task.id = setTimeout(() => {
+      scheduledTasks = scheduledTasks.filter(t => t !== task);
+      if (task.token === roundToken && !isPaused) task.fn();
+    }, task.remaining);
+  }
+  scheduledTasks.push(task);
+  return task;
+}
 
 function clearTimers() {
-  activeTimers.forEach(id => clearTimeout(id));
-  activeIntervals.forEach(id => clearInterval(id));
-  activeTimers = [];
-  activeIntervals = [];
+  scheduledTasks.forEach(t => { if (t.id !== null) clearTimeout(t.id); });
+  scheduledTasks = [];
+  if (progressTickId !== null) { clearInterval(progressTickId); progressTickId = null; }
+  progressState = null;
+  onPauseResumeRestart = null;
 }
 
-function setInstruction(htmlText, tone = '') { instructionEl.className = tone; instructionEl.innerHTML = htmlText; }
-
-function setRuleBadge(text) {
-  if (!text) { ruleBadgeEl.style.display = 'none'; ruleBadgeEl.textContent = ''; }
-  else { ruleBadgeEl.textContent = text; ruleBadgeEl.style.display = 'inline-block'; }
+function startProgressBar(durationMs, token, customFillEl) {
+  if (progressTickId !== null) { clearInterval(progressTickId); progressTickId = null; }
+  const targetFill = customFillEl || progressBarEl;
+  if (!customFillEl) progressWrapEl.style.display = 'block';
+  targetFill.style.width = '100%';
+  progressState = {
+    total: Math.max(1, durationMs),
+    remaining: Math.max(1, durationMs),
+    lastAt: Date.now(),
+    token,
+    fillEl: targetFill
+  };
+  progressTickId = setInterval(() => {
+    if (!progressState || progressState.token !== roundToken) { hideProgressBar(); return; }
+    if (isPaused) { progressState.lastAt = Date.now(); return; }
+    const now = Date.now();
+    progressState.remaining = Math.max(0, progressState.remaining - (now - progressState.lastAt));
+    progressState.lastAt = now;
+    if (progressState.fillEl) {
+      progressState.fillEl.style.width = ((progressState.remaining / progressState.total) * 100) + '%';
+    }
+    if (progressState.remaining <= 0) {
+      clearInterval(progressTickId);
+      progressTickId = null;
+    }
+  }, 45);
 }
 
-function startProgressBar(durationMs, token) {
-  progressWrapEl.style.display = 'block';
-  progressBarEl.style.width = '100%';
-  const startAt = Date.now();
-  addInterval(() => {
-    if (token !== roundToken) return;
-    progressBarEl.style.width = Math.max(0, 100 - ((Date.now() - startAt) / durationMs) * 100) + '%';
-  }, 50);
+function hideProgressBar() {
+  if (progressTickId !== null) { clearInterval(progressTickId); progressTickId = null; }
+  progressState = null;
+  progressWrapEl.style.display = 'none';
+  progressBarEl.style.width = '0%';
 }
 
-function hideProgressBar() { progressWrapEl.style.display = 'none'; progressBarEl.style.width = '0%'; }
+function togglePause(pause) {
+  if (pause && !roundActive) return;
+  if (pause && !isPaused) {
+    isPaused = true;
+    const now = Date.now();
+    scheduledTasks.forEach(t => {
+      if (t.id !== null) { clearTimeout(t.id); t.id = null; }
+      t.remaining = Math.max(0, t.remaining - (now - t.startedAt));
+    });
+    if (progressState) {
+      progressState.remaining = Math.max(0, progressState.remaining - (now - progressState.lastAt));
+      progressState.lastAt = now;
+    }
+    pauseMsgEl.textContent = onPauseResumeRestart
+      ? 'Devam ettiğinizde bu adım en baştan, rahatça tekrar gösterilecek.'
+      : 'Hazır olduğunuzda kaldığınız yerden rahatça devam edebilirsiniz.';
+    pauseOverlayEl.classList.add('open');
+  } else if (!pause && isPaused) {
+    isPaused = false;
+    pauseOverlayEl.classList.remove('open');
+    if (onPauseResumeRestart) {
+      const restartFn = onPauseResumeRestart;
+      onPauseResumeRestart = null;
+      scheduledTasks.forEach(t => { if (t.id !== null) clearTimeout(t.id); });
+      scheduledTasks = [];
+      hideProgressBar();
+      restartFn();
+      return;
+    }
+    const now = Date.now();
+    if (progressState) progressState.lastAt = now;
+    const pending = scheduledTasks.slice();
+    scheduledTasks = [];
+    pending.forEach(task => {
+      if (task.token !== roundToken) return;
+      task.startedAt = now;
+      task.id = setTimeout(() => {
+        scheduledTasks = scheduledTasks.filter(x => x !== task);
+        if (task.token === roundToken && !isPaused) task.fn();
+      }, task.remaining);
+      scheduledTasks.push(task);
+    });
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && roundActive && !isPaused && !reportModalEl.classList.contains('open')) {
+    togglePause(true);
+  }
+});
+
+// ===== ARAYÜZ YARDIMCILARI =====
+function setInstruction(htmlText, tone = '') {
+  instructionEl.className = tone;
+  instructionEl.innerHTML = htmlText;
+}
+
+function setRuleBadge(text, variant = '') {
+  if (!text) {
+    ruleBadgeEl.style.display = 'none';
+    ruleBadgeEl.textContent = '';
+    ruleBadgeEl.className = '';
+  } else {
+    ruleBadgeEl.textContent = text;
+    ruleBadgeEl.className = variant;
+    ruleBadgeEl.style.display = 'inline-block';
+  }
+}
 
 function pickUniqueItems(count, excludeIds = [], avoidGroups = true) {
   const excluded = new Set(excludeIds);
@@ -884,17 +1516,32 @@ function pickUniqueItems(count, excludeIds = [], avoidGroups = true) {
 
 function updateHeader() {
   let lvl = state.pazarLevel;
-  if (currentMode === 'speed') lvl = state.speedLevel;
+  if (currentMode === 'speed') lvl = flashToSpeedLevel(state.flashMs);
   else if (currentMode === 'spatial') lvl = state.spatialLevel;
   else if (currentMode === 'traffic') lvl = state.trafficLevel;
   levelValEl.textContent = lvl;
-  todayValEl.textContent = `${getTodayLogReadOnly().totalRounds} Tur`;
+  const rounds = getTodayLogReadOnly().totalRounds;
+  todayValEl.textContent = `${rounds} / ${DAILY_GOAL} Tur`;
+  todayValEl.classList.toggle('goal-ok', rounds >= DAILY_GOAL);
+}
+
+function checkDailyGoalSuffix() {
+  const todayKey = getLocalDateKey(0);
+  const rounds = getTodayLogReadOnly().totalRounds;
+  if (rounds >= DAILY_GOAL && state.goalCelebratedDate !== todayKey) {
+    state.goalCelebratedDate = todayKey;
+    safeSave();
+    return ` · 🎉 Günlük ${DAILY_GOAL} tur hedefi tamamlandı!`;
+  }
+  return '';
 }
 
 function clearStage() {
   gridEl.innerHTML = ''; gridEl.className = ''; gridEl.style.display = 'none';
-  seqChainEl.innerHTML = ''; seqChainEl.style.display = 'none';
   spatialPromptEl.innerHTML = ''; spatialPromptEl.style.display = 'none';
+  speedWrapEl.style.display = 'none';
+  speedChoicesEl.style.display = 'none';
+  speedRetryWrapEl.style.display = 'none';
   trafficStageEl.style.display = 'none';
   introBoxEl.style.display = 'none';
   hideProgressBar();
@@ -907,31 +1554,52 @@ function clearHintPulses(container) {
 
 function showModeIntro() {
   clearTimers();
+  isPaused = false;
+  roundActive = false;
   roundToken++;
+  pauseOverlayEl.classList.remove('open');
   clearStage();
   updateHeader();
+  updateTempoUI();
+  tempoRowEl.style.display = 'flex';
+  pauseBtn.style.display = 'none';
   mainBtn.style.display = 'block';
   mainBtn.textContent = 'Başla';
 
   if (currentMode === 'pazar') {
-    setInstruction('Pazar Listesi');
-    introBoxEl.innerHTML = '<span class="big-icon">🛒</span>Gösterilen nesneleri ve sırasını aklınızda tutun, ardından kartlar arasından seçin. Arada <strong>bir önceki turun</strong> nesneleri de hatırlatılır.';
+    setInstruction('Liste Hafızası');
+    const lvlDesc = state.pazarLevel === 1
+      ? 'Şu an <strong>Seviye 1 (Serbest)</strong>: 2 nesneyi sırasız hatırlama.'
+      : state.pazarLevel === 2
+      ? 'Şu an <strong>Seviye 2 (Kutucukta Sıralı)</strong>: 3 nesnenin sırasını kart üzerinde takip edin.'
+      : state.pazarLevel === 3
+      ? 'Şu an <strong>Seviye 3 (Karma Tek Tek)</strong>: Turların çoğunda nesneler <strong>teker teker</strong> gösterilir.'
+      : state.pazarLevel === 4
+      ? 'Şu an <strong>Seviye 4 (Tek Tek &amp; Ters Sıra)</strong>: 3–4 nesne, arada sondan başa hatırlama.'
+      : 'Şu an <strong>Seviye 5 (İleri Tek Tek)</strong>: 4–5 nesne tek tek ve karma ters sıra.';
+    introBoxEl.innerHTML = `<span class="big-icon">🛒</span>Gösterilen nesneleri aklınızda tutun, ardından kartlar arasından seçin. Arada <strong>bir önceki turun</strong> nesnesi de hatırlatılır.<span class="intro-sub">${lvlDesc}<br>Akış: Sev 1 Serbest → Sev 2 Kutucukta Sıralı → Sev 3–5 Tek Tek &amp; Ters Sıra</span>`;
   } else if (currentMode === 'speed') {
-    setInstruction('9-Nokta Hız Oyunu');
-    introBoxEl.innerHTML = '<span class="big-icon">⚡</span>Sarı yanan daireye olabildiğince rahat ve hızlı dokunun. İlerleyen seviyelerde mavi dikkat çeldiriciler çıkabilir.';
+    setInstruction('9-Nokta (Çift Görev)');
+    introBoxEl.innerHTML = `<span class="big-icon">⚡</span>Ortadaki <strong>+</strong> işaretine odaklanın.<br>Kısa bir an ortada bir nesne (ör. ☕/🥛, 🔑/🔒), aynı anda çevredeki bir noktada <strong>🌻 Ayçiçeği</strong> belirir.<span class="intro-sub">Aktif flaş süresi: <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong> · En iyi: <strong>${(state.bestFlashMs / 1000).toFixed(2)} sn</strong><br>Kaçırırsanız tur içinde 1 kez <strong>tekrar göster</strong> hakkınız var.</span>`;
   } else if (currentMode === 'spatial') {
     setInstruction('Mekan ve Yer Hafızası');
-    introBoxEl.innerHTML = '<span class="big-icon">🧭</span>Eşyaların hangi kutuda durduğunu inceleyin. Saklandıktan sonra sorulan eşyanın yerini bulun.';
+    introBoxEl.innerHTML = `<span class="big-icon">🧭</span>Eşyaların hangi kutuda durduğunu dikkatlice inceleyin. Saklandıktan sonra sorulan eşyanın yerini bulun.<span class="intro-sub">Üstteki Tempo anahtarı inceleme süresini doğrudan rahatlatır.</span>`;
   } else if (currentMode === 'traffic') {
     setInstruction('Trafik / Işık Kuralı');
-    introBoxEl.innerHTML = '<span class="big-icon">🚦</span><strong>Yeşil ışık</strong> yandığında alttaki düğmeye dokunun.<br><strong>Kırmızı veya sarı ışık</strong> yandığında dokunmadan bekleyin.';
+    const ruleText = state.trafficLevel >= 3
+      ? '<strong>🟢 Yeşil (✓)</strong> yandığında düğmeye dokunun.<br><strong>🔴 Kırmızı (✋) veya 🟡 Sarı (⏳)</strong> yandığında bekleyin.'
+      : '<strong>🟢 Yeşil (✓)</strong> yandığında düğmeye dokunun.<br><strong>🔴 Kırmızı (✋)</strong> yandığında dokunmadan bekleyin.';
+    const extraNote = state.trafficLevel < 3
+      ? 'Her tur başında puansız 1 <strong>alıştırma ışığı</strong> yanar. 3. seviyeden itibaren sarı ışık da bekleme kuralına eklenir.'
+      : 'Her tur başında puansız 1 <strong>alıştırma ışığı</strong> yanar.';
+    introBoxEl.innerHTML = `<span class="big-icon">🚦</span>${ruleText}<span class="intro-sub">${extraNote}</span>`;
   }
   introBoxEl.style.display = 'block';
 }
 
 function switchMode(mode) {
   currentMode = mode;
-  ['pazar','speed','spatial','traffic'].forEach(m => {
+  ['pazar', 'speed', 'spatial', 'traffic'].forEach(m => {
     document.getElementById('tab-' + m).classList.toggle('active', m === mode);
   });
   showModeIntro();
@@ -939,6 +1607,9 @@ function switchMode(mode) {
 
 function startCurrentMode() {
   triggerHaptic('tap');
+  tempoRowEl.style.display = 'none';
+  roundActive = true;
+  pauseBtn.style.display = 'block';
   if (currentMode === 'pazar') {
     if (hasEligibleDelayedRecall()) startDelayedRecallRound();
     else startPazarRound();
@@ -947,10 +1618,20 @@ function startCurrentMode() {
   else if (currentMode === 'traffic') startTrafficRound();
 }
 
-// ===== MODE 1: PAZAR LİSTESİ =====
+function endRoundUI(buttonLabel = 'Sonraki Tur') {
+  roundActive = false;
+  onPauseResumeRestart = null;
+  pauseBtn.style.display = 'none';
+  tempoRowEl.style.display = 'flex';
+  mainBtn.textContent = buttonLabel;
+  mainBtn.style.display = 'block';
+  updateHeader();
+}
+
+// ===== MOD 1: LİSTE (Serbest / Kutucukta Sıralı / Tek Tek Flaş / Ters Sıra) =====
 let isPazarInput = false, isDelayedMode = false;
 let pazarTargets = [], expectedOrderItems = [], foundItems = [];
-let pazarIsOrdered = false, pazarIsReverse = false;
+let pazarIsOrdered = false, pazarIsReverse = false, pazarIsOneByOne = false;
 let pazarHadMistake = false, pazarMistakeCount = 0, stepMistakeCount = 0, pazarHintUsed = false;
 let delayedTargetItem = null;
 
@@ -959,7 +1640,6 @@ function hasEligibleDelayedRecall() {
   if (!state.pazarHistoryQueue || !state.pazarHistoryQueue.length) return false;
   const lastEntry = state.pazarHistoryQueue[state.pazarHistoryQueue.length - 1];
   if (!lastEntry || lastEntry.asked || !Array.isArray(lastEntry.items) || !lastEntry.items.length) return false;
-  // Yaklaşan tur (pazarCompletedCount + 1) ile kayıtlı tur arasındaki fark tam 1 olmalı
   const upcomingRound = state.pazarCompletedCount + 1;
   return (upcomingRound - lastEntry.roundNum) === DELAYED_RECALL_GAP;
 }
@@ -972,6 +1652,32 @@ function saveLastPazarRound(items) {
   }];
 }
 
+// Orijinal v4.0 uyarlamalı tek tek gösterim süre hesabı
+function buildSequentialSchedule(items, isReverse) {
+  const n = items.length;
+  const f = tempoFactor();
+  const base = clamp(state.seqPerItemMs * f, 1050, 3400);
+  const ruleMult = isReverse ? 1.18 : 1.0;
+  const spanLoadMult = 1 + Math.max(0, n - 3) * 0.08;
+
+  return items.map((item, idx) => {
+    let duration = base * ruleMult * spanLoadMult;
+    if (n >= 3) {
+      const center = (n - 1) / 2;
+      const normDist = Math.abs(idx - center) / center;
+      duration += (1 - normDist) * 180;
+    }
+    if (idx === 0) duration += 100;
+    if (item.label.length >= 10) duration += 130;
+    else if (item.label.length >= 7) duration += 60;
+    if (idx > 0 && items[idx - 1].cat === item.cat) duration += 160;
+
+    const itemMs = Math.round(clamp(duration, 1050, 3800));
+    const gapMs = Math.round(clamp(220 + (itemMs - 1000) * 0.08 + (isReverse ? 60 : 0), 240, 480));
+    return { itemMs, gapMs };
+  });
+}
+
 function startPazarRound() {
   clearTimers();
   const token = ++roundToken;
@@ -982,45 +1688,119 @@ function startPazarRound() {
   pazarHadMistake = false; pazarMistakeCount = 0; stepMistakeCount = 0; pazarHintUsed = false;
 
   const lvl = state.pazarLevel;
-  let targetCount = 2, gridCount = 6, studyMs = 4600;
-  pazarIsOrdered = false; pazarIsReverse = false;
+  const f = tempoFactor();
+  let targetCount = 2, gridCount = 6, studyMs = 4800;
+  pazarIsOrdered = false; pazarIsReverse = false; pazarIsOneByOne = false;
 
-  if (lvl === 2) { targetCount = 3; gridCount = 6; studyMs = 5200; pazarIsOrdered = true; }
-  else if (lvl === 3) { targetCount = 3; gridCount = 8; studyMs = 5400; pazarIsOrdered = true; }
-  else if (lvl === 4) { targetCount = 4; gridCount = 9; studyMs = 6400; pazarIsOrdered = true; pazarIsReverse = Math.random() < 0.35; }
-  else if (lvl >= 5) { targetCount = Math.random() < 0.5 ? 4 : 5; gridCount = 9; studyMs = 6800; pazarIsOrdered = true; pazarIsReverse = Math.random() < 0.45; }
+  if (lvl === 1) {
+    targetCount = 2; gridCount = 6; studyMs = 4800;
+  } else if (lvl === 2) {
+    targetCount = 3; gridCount = 6; studyMs = 5400;
+    pazarIsOrdered = true;
+  } else if (lvl === 3) {
+    targetCount = 3; gridCount = 8; studyMs = 5600;
+    pazarIsOrdered = true;
+    pazarIsOneByOne = Math.random() < 0.55;
+  } else if (lvl === 4) {
+    pazarIsOrdered = true;
+    pazarIsReverse = Math.random() < 0.35;
+    targetCount = pazarIsReverse ? 3 : 4;
+    gridCount = 9; studyMs = 6400;
+    pazarIsOneByOne = Math.random() < 0.75;
+  } else {
+    pazarIsOrdered = true;
+    pazarIsOneByOne = true;
+    pazarIsReverse = Math.random() < 0.45;
+    targetCount = pazarIsReverse ? 4 : (Math.random() < 0.5 ? 4 : 5);
+    gridCount = 9;
+  }
 
+  studyMs = clamp(Math.round((studyMs + state.pazarPaceOffsetMs) * f), 3600, 9000);
   pazarTargets = pickUniqueItems(targetCount);
   expectedOrderItems = pazarIsReverse ? pazarTargets.slice().reverse() : pazarTargets.slice();
   const boardItems = shuffle(pazarTargets.concat(pickUniqueItems(gridCount - targetCount, pazarTargets.map(x => x.id))));
 
-  setRuleBadge(pazarIsOrdered ? (pazarIsReverse ? 'TERS SIRAYLA HATIRLAYIN' : 'SIRASINI HATIRLAYIN') : 'LİSTEYİ AKLINIZDA TUTUN');
-  setInstruction('Bu nesnelere dikkatlice bakın.');
-  seqChainEl.style.display = 'flex';
-  seqChainEl.innerHTML = pazarTargets.map((it, i) => `<span class="seq-chip">${pazarIsOrdered ? (i + 1) + '. ' : ''}${it.emoji} ${it.label}</span>`).join('');
+  if (pazarIsOneByOne) {
+    const schedule = buildSequentialSchedule(pazarTargets, pazarIsReverse);
+    setRuleBadge(
+      pazarIsReverse ? 'TEK TEK GÖSTERİM · TERS SIRA' : 'TEK TEK GÖSTERİM · İLERİ SIRA',
+      pazarIsReverse ? 'warn' : ''
+    );
+    setInstruction(pazarIsReverse
+      ? 'Nesneler tek tek gelecek. Sonra <strong>sondan başa</strong> seçin.'
+      : 'Nesneler tek tek gelecek. Sırasını aklınızda tutun.');
+    onPauseResumeRestart = () => runPazarOneByOneSequence(0, schedule, boardItems, token);
+    addTimer(() => runPazarOneByOneSequence(0, schedule, boardItems, token), 850, token);
+  } else {
+    // Sıra rozeti YALNIZCA kart kutucuğunda — üst zincir (#seq-chain) kaldırıldı
+    setRuleBadge(pazarIsOrdered ? 'SIRASINI HATIRLAYIN' : 'LİSTEYİ AKLINIZDA TUTUN');
+    setInstruction(pazarIsOrdered ? 'Kartların üzerindeki sıra numaralarına dikkat edin.' : 'Bu nesnelere dikkatlice bakın.');
+    gridEl.className = 'card-grid';
+    gridEl.style.display = 'grid';
+    pazarTargets.forEach((it, i) => {
+      const card = document.createElement('div');
+      card.className = 'item-card preview-target';
+      card.innerHTML = `${pazarIsOrdered ? `<div class="order-badge">${i + 1}. Sıra</div>` : ''}<div class="emoji">${it.emoji}</div><div class="label">${it.label}</div>`;
+      gridEl.appendChild(card);
+    });
 
-  gridEl.className = 'card-grid';
-  gridEl.style.display = 'grid';
-  pazarTargets.forEach((it, i) => {
-    const card = document.createElement('div');
-    card.className = 'item-card preview-target';
-    card.innerHTML = `${pazarIsOrdered ? `<div class="order-badge">${i + 1}. Sıra</div>` : ''}<div class="emoji">${it.emoji}</div><div class="label">${it.label}</div>`;
-    gridEl.appendChild(card);
-  });
+    onPauseResumeRestart = null;
+    startProgressBar(studyMs, token, null);
+    addTimer(() => {
+      if (token !== roundToken) return;
+      hideProgressBar();
+      renderPazarRecallBoard(boardItems);
+    }, studyMs, token);
+  }
+}
 
-  startProgressBar(studyMs, token);
+function runPazarOneByOneSequence(index, schedule, boardItems, token) {
+  if (token !== roundToken) return;
+  if (index >= pazarTargets.length) {
+    onPauseResumeRestart = null;
+    hideProgressBar();
+    renderPazarRecallBoard(boardItems);
+    return;
+  }
+
+  onPauseResumeRestart = () => runPazarOneByOneSequence(index, schedule, boardItems, token);
+  const it = pazarTargets[index];
+  const stepPlan = schedule[index];
+  triggerHaptic('tap');
+
+  gridEl.className = 'card-grid single-focus';
+  gridEl.style.display = 'flex';
+  gridEl.innerHTML = `
+    <div class="item-card single-card">
+      <div class="order-badge">${index + 1} / ${pazarTargets.length}</div>
+      <div class="emoji">${it.emoji}</div>
+      <div class="label">${it.label}</div>
+      <div class="seq-card-progress"><div id="seq-fill" class="seq-card-progress-fill"></div></div>
+    </div>`;
+  setInstruction(
+    pazarIsReverse
+      ? `<strong>${index + 1}.</strong> nesne (sonra ters sırayla seçilecek)`
+      : `<strong>${index + 1}.</strong> nesne (baştan sona)`
+  );
+  const seqFillEl = document.getElementById('seq-fill');
+  startProgressBar(stepPlan.itemMs, token, seqFillEl);
+
   addTimer(() => {
     if (token !== roundToken) return;
     hideProgressBar();
-    seqChainEl.style.display = 'none';
-    renderPazarRecallBoard(boardItems);
-  }, studyMs);
+    gridEl.innerHTML = `<div class="blank-gap-box">·</div>`;
+    addTimer(() => runPazarOneByOneSequence(index + 1, schedule, boardItems, token), stepPlan.gapMs, token);
+  }, stepPlan.itemMs, token);
 }
 
 function renderPazarRecallBoard(boardItems) {
+  onPauseResumeRestart = null;
   isPazarInput = true;
   if (pazarIsOrdered) {
-    setRuleBadge(pazarIsReverse ? `TERS SIRA (${expectedOrderItems.length} → 1)` : `İLERİ SIRA (1 → ${expectedOrderItems.length})`);
+    setRuleBadge(
+      pazarIsReverse ? `TERS SIRA (${expectedOrderItems.length} → 1)` : `İLERİ SIRA (1 → ${expectedOrderItems.length})`,
+      pazarIsReverse ? 'warn' : ''
+    );
     setInstruction(pazarIsReverse ? 'Sondan başa doğru sırayla dokunun.' : 'Gördüğünüz sırayla kartlara dokunun.');
   } else {
     setRuleBadge('SERBEST SIRA');
@@ -1042,7 +1822,7 @@ function renderPazarRecallBoard(boardItems) {
 }
 
 function handlePazarClick(item, cardEl) {
-  if (!isPazarInput || cardEl.classList.contains('selected') || cardEl.dataset.cooling === '1') return;
+  if (!isPazarInput || isPaused || cardEl.classList.contains('selected') || cardEl.dataset.cooling === '1') return;
   if (isDelayedMode) { handleDelayedClick(item, cardEl); return; }
 
   const isCorrect = pazarIsOrdered
@@ -1080,7 +1860,9 @@ function handlePazarClick(item, cardEl) {
         clearHintPulses(gridEl);
         const hintCard = Array.from(gridEl.querySelectorAll('.item-card')).find(c => c.dataset.id === expectedItem.id);
         if (hintCard) hintCard.classList.add('hint-pulse');
-        setInstruction(pazarIsOrdered ? `İpucu: Sarı çerçeveli karta dokunun (<strong>${foundItems.length + 1}.</strong> sıra)` : 'İpucu: Sarı çerçeveli karta dokunun.', 'soft-warn');
+        setInstruction(pazarIsOrdered
+          ? `İpucu: Sarı çerçeveli karta dokunun (<strong>${foundItems.length + 1}.</strong> sıra).`
+          : 'İpucu: Sarı çerçeveli karta dokunun.', 'soft-warn');
       }
     } else {
       setInstruction(pazarIsOrdered ? `Tekrar deneyin (${foundItems.length + 1}. sıra).` : 'Başka bir kart deneyin.', 'soft-warn');
@@ -1099,31 +1881,37 @@ function finishPazarRound() {
   if (clean) log.pazarCleanRounds++;
   if (pazarIsOrdered) { log.pazarSeqRounds++; if (clean) log.pazarSeqClean++; }
   else { log.pazarFreeRounds++; if (clean) log.pazarFreeClean++; }
+  if (pazarIsOneByOne) { log.pazarOneByOneRounds++; if (clean) log.pazarOneByOneClean++; }
+  if (pazarIsReverse) { log.pazarReverseRounds++; if (clean) log.pazarReverseClean++; }
 
+  let msg = '';
   if (clean) {
     state.pazarStreak++; state.pazarMissStreak = 0;
+    state.pazarPaceOffsetMs = clamp(state.pazarPaceOffsetMs - 90, -450, 900);
+    if (pazarIsOneByOne) state.seqPerItemMs = clamp(state.seqPerItemMs - 80, 1100, 3200);
     if (state.pazarStreak >= 2 && state.pazarLevel < 5) {
       state.pazarLevel++; state.pazarStreak = 0;
-      setInstruction(`Mükemmel! Yeni seviye: Seviye ${state.pazarLevel}`, 'good');
-    } else setInstruction('Mükemmel! Hepsini doğru hatırladınız.');
+      msg = `Mükemmel! Yeni seviye: Seviye ${state.pazarLevel}`;
+    } else msg = 'Mükemmel! Hepsini doğru hatırladınız.';
   } else {
     state.pazarStreak = 0;
     if (pazarMistakeCount >= 2 || pazarHintUsed) {
       state.pazarMissStreak++;
+      state.pazarPaceOffsetMs = clamp(state.pazarPaceOffsetMs + 220, -450, 900);
+      if (pazarIsOneByOne) state.seqPerItemMs = clamp(state.seqPerItemMs + 160, 1100, 3200);
       if (state.pazarMissStreak >= 2 && state.pazarLevel > 1) {
         state.pazarLevel--; state.pazarMissStreak = 0;
-        setInstruction(`Tempo rahatlatıldı (Seviye ${state.pazarLevel}).`);
-      } else setInstruction('Tebrikler, turu tamamladınız.', 'good');
-    } else setInstruction('Harika! Ufak bir düzeltmeyle tamamladınız.', 'good');
+        msg = `Tempo rahatlatıldı (Seviye ${state.pazarLevel}).`;
+      } else msg = 'Tebrikler, turu tamamladınız.';
+    } else msg = 'Harika! Ufak bir düzeltmeyle tamamladınız.';
   }
 
   state.pazarCompletedCount++;
   state.roundsSinceDelayed++;
   saveLastPazarRound(pazarTargets);
   safeSave();
-  updateHeader();
-  mainBtn.textContent = 'Sonraki Tur';
-  mainBtn.style.display = 'block';
+  setInstruction(msg + checkDailyGoalSuffix(), 'good');
+  endRoundUI('Sonraki Tur');
 }
 
 function startDelayedRecallRound() {
@@ -1138,7 +1926,7 @@ function startDelayedRecallRound() {
   delayedTargetItem = ITEM_POOL.find(x => x.id === pickedTarget.id) || pickedTarget;
   const options = shuffle([delayedTargetItem].concat(pickUniqueItems(3, lastEntry.items.map(x => x.id))));
 
-  setRuleBadge('ÖNCEKİ TUR HATIRLATMASI');
+  setRuleBadge('ÖNCEKİ TUR HATIRLATMASI', 'practice');
   setInstruction('Bir önceki turdaki listede hangisi vardı?');
   gridEl.className = 'card-grid cols-2';
   gridEl.style.display = 'grid';
@@ -1162,9 +1950,9 @@ function handleDelayedClick(item, cardEl) {
     if (!pazarHadMistake && !pazarHintUsed) log.delayedCorrect++;
     if (state.pazarHistoryQueue.length) state.pazarHistoryQueue[state.pazarHistoryQueue.length - 1].asked = true;
     state.roundsSinceDelayed = 0;
-    safeSave(); updateHeader();
+    safeSave();
     setInstruction(`Doğru! Bir önceki turda <strong>${item.label}</strong> vardı.`, 'good');
-    mainBtn.textContent = 'Sonraki Tur'; mainBtn.style.display = 'block';
+    endRoundUI('Sonraki Tur');
   } else {
     triggerHaptic('error'); pazarHadMistake = true; stepMistakeCount++;
     cardEl.dataset.cooling = '1';
@@ -1179,107 +1967,280 @@ function handleDelayedClick(item, cardEl) {
   }
 }
 
-// ===== MODE 2: 9-NOKTA =====
-let speedStep = 0, speedTotalSteps = 5, speedActiveIdx = -1, speedWaitingInput = false, speedStimulusAt = 0, speedRts = [], speedMistakes = 0;
+// ===== MOD 2: 9-NOKTA (Orijinal v4.0 Çift Görev Kurgu Geri Yüklemesi) =====
+let speedStep = 'idle';
+let activePair = [];
+let targetCenter = null;
+let targetCorner = 0;
+let activeDistractorSlots = [];
+let speedHadMistake = false;
+let speedRoundMistakeCount = 0;
+let speedRetryUsed = false;
+let speedCenterLocked = false;
+let speedActiveFlashMs = 1200;
+
+function resetSpeedArena() {
+  const centerEl = document.getElementById('slot-center');
+  centerEl.innerHTML = '+';
+  centerEl.className = 'speed-slot center-slot';
+  for (let i = 0; i < 9; i++) {
+    const s = document.getElementById(`slot-${i}`);
+    if (s) {
+      s.innerHTML = '';
+      s.dataset.cooling = '0';
+      s.className = `speed-slot grid-${i}`;
+    }
+  }
+  speedChoicesEl.style.display = 'none';
+  speedRetryWrapEl.style.display = 'none';
+}
+
+function getEffectiveFlashMs() {
+  const base = clamp(state.flashMs, 250, 1500);
+  return state.tempoMode === 'normal' ? clamp(Math.round(base * 0.85), 250, 1500) : base;
+}
 
 function startSpeedRound() {
-  clearTimers(); const token = ++roundToken; clearStage(); mainBtn.style.display = 'none';
-  speedStep = 0; speedTotalSteps = state.speedLevel >= 4 ? 6 : 5;
-  speedRts = []; speedMistakes = 0; speedWaitingInput = false; speedActiveIdx = -1;
+  clearTimers();
+  const token = ++roundToken;
+  clearStage();
+  mainBtn.style.display = 'none';
+  speedWrapEl.style.display = 'flex';
 
-  gridEl.className = 'dots-grid'; gridEl.style.display = 'grid';
-  for (let i = 0; i < 9; i++) {
-    const cell = document.createElement('div');
-    cell.className = 'dot-cell'; cell.dataset.index = String(i);
-    cell.onclick = () => handleDotPick(i, cell, token);
-    gridEl.appendChild(cell);
-  }
-  setRuleBadge(`HIZ TESTİ · 0 / ${speedTotalSteps}`);
-  setInstruction('Hazırlanın, sarı daireye dokunun.', 'neutral');
-  addTimer(() => nextSpeedCue(token), 900);
+  speedHadMistake = false;
+  speedRoundMistakeCount = 0;
+  speedRetryUsed = false;
+  speedCenterLocked = false;
+
+  activePair = SPEED_CENTER_PAIRS[Math.floor(Math.random() * SPEED_CENTER_PAIRS.length)];
+  targetCenter = activePair[Math.floor(Math.random() * 2)];
+  const availableGridIndices = [0, 1, 2, 3, 5, 6, 7, 8];
+  targetCorner = availableGridIndices[Math.floor(Math.random() * availableGridIndices.length)];
+
+  speedActiveFlashMs = getEffectiveFlashMs();
+  const distractorCount = speedActiveFlashMs <= 650 ? 4 : (speedActiveFlashMs <= 950 ? 2 : 0);
+  activeDistractorSlots = shuffle(availableGridIndices.filter(i => i !== targetCorner)).slice(0, distractorCount);
+
+  runSpeedFlashSequence(token, true);
 }
 
-function clearDotClasses() {
-  gridEl.querySelectorAll('.dot-cell').forEach(c => { c.classList.remove('target','distractor','hit','wrong-shake'); c.textContent = ''; });
-}
-
-function nextSpeedCue(token) {
+function runSpeedFlashSequence(token, withCountdown = false) {
   if (token !== roundToken) return;
-  clearDotClasses(); speedWaitingInput = false; speedActiveIdx = -1;
-  const delayMs = Math.max(550, 1250 - state.speedLevel * 120 + Math.floor(Math.random() * 450));
-  setRuleBadge(`HIZ TESTİ · ${speedStep} / ${speedTotalSteps}`);
-  setInstruction('Bekleyin...', 'neutral');
+  speedStep = 'idle';
+  speedCenterLocked = false;
+  resetSpeedArena();
+  setRuleBadge(`9-NOKTA · ${(speedActiveFlashMs / 1000).toFixed(2)} SN`);
+  onPauseResumeRestart = () => runSpeedFlashSequence(token, false);
 
-  addTimer(() => {
-    if (token !== roundToken) return;
-    const indices = shuffle([0,1,2,3,4,5,6,7,8]);
-    speedActiveIdx = indices[0];
-    const targetEl = gridEl.querySelector(`.dot-cell[data-index="${speedActiveIdx}"]`);
-    if (targetEl) { targetEl.classList.add('target'); targetEl.textContent = '★'; }
-    if (state.speedLevel >= 3) {
-      const distCount = state.speedLevel >= 5 ? 2 : 1;
-      for (let k = 1; k <= distCount; k++) {
-        const dEl = gridEl.querySelector(`.dot-cell[data-index="${indices[k]}"]`);
-        if (dEl) { dEl.classList.add('distractor'); dEl.textContent = '•'; }
+  const launchFixationAndFlash = () => {
+    if (currentMode !== 'speed' || token !== roundToken) return;
+    const centerEl = document.getElementById('slot-center');
+    centerEl.innerHTML = '+';
+    centerEl.classList.add('fixation-focus');
+    setInstruction('Ortadaki <strong>+</strong> işaretine odaklanın...', 'neutral');
+
+    addTimer(() => {
+      if (currentMode !== 'speed' || token !== roundToken) return;
+      centerEl.classList.remove('fixation-focus');
+      centerEl.innerHTML = targetCenter.emoji;
+      const targetEl = document.getElementById(`slot-${targetCorner}`);
+      if (targetEl) targetEl.innerHTML = '🌻';
+      activeDistractorSlots.forEach(idx => {
+        const dSlot = document.getElementById(`slot-${idx}`);
+        if (dSlot) dSlot.innerHTML = '<span class="speed-distractor">●</span>';
+      });
+
+      addTimer(() => {
+        if (currentMode !== 'speed' || token !== roundToken) return;
+        centerEl.innerHTML = '?';
+        for (let i = 0; i < 9; i++) {
+          const s = document.getElementById(`slot-${i}`);
+          if (s) s.innerHTML = '';
+        }
+        onPauseResumeRestart = null;
+        askCenterChoice(token);
+      }, speedActiveFlashMs, token);
+    }, 900, token);
+  };
+
+  if (withCountdown) {
+    let sec = 4;
+    const tick = () => {
+      if (currentMode !== 'speed' || token !== roundToken) return;
+      const centerEl = document.getElementById('slot-center');
+      if (sec > 0) {
+        centerEl.innerHTML = String(sec);
+        setInstruction('Hazır olun, gözünüz ortada olsun...', 'neutral');
+        sec--;
+        addTimer(tick, 680, token);
+      } else {
+        launchFixationAndFlash();
+      }
+    };
+    tick();
+  } else {
+    setInstruction('Hazır olun...', 'neutral');
+    addTimer(launchFixationAndFlash, 450, token);
+  }
+}
+
+function retrySpeedFlash() {
+  if (speedStep !== 'center' || speedRetryUsed || speedCenterLocked || isPaused) return;
+  speedRetryUsed = true;
+  triggerHaptic('tap');
+  clearTimers();
+  const token = ++roundToken;
+  runSpeedFlashSequence(token, false);
+}
+
+function askCenterChoice(token) {
+  if (currentMode !== 'speed' || token !== roundToken) return;
+  speedStep = 'center';
+  speedCenterLocked = false;
+  setRuleBadge('ADIM 1 / 2 · MERKEZ');
+  setInstruction('1. Adım: <strong>Ortada</strong> hangi nesne belirdi?');
+  speedChoicesEl.innerHTML = '';
+  speedChoicesEl.style.display = 'flex';
+  speedRetryWrapEl.style.display = speedRetryUsed ? 'none' : 'block';
+
+  const shuffledChoices = shuffle(activePair);
+  shuffledChoices.forEach(item => {
+    const btn = document.createElement('div');
+    btn.className = 'item-card';
+    btn.style.flex = '1';
+    btn.dataset.cooling = '0';
+    btn.innerHTML = `<div class="emoji">${item.emoji}</div><div class="label">${item.name}</div>`;
+    btn.onclick = () => {
+      if (speedStep !== 'center' || speedCenterLocked || isPaused || btn.dataset.cooling === '1') return;
+      if (item.id === targetCenter.id) {
+        speedCenterLocked = true;
+        speedRetryWrapEl.style.display = 'none';
+        triggerHaptic('ok');
+        btn.classList.add('correct');
+        const centerEl = document.getElementById('slot-center');
+        centerEl.innerHTML = targetCenter.emoji;
+        centerEl.classList.add('correct');
+        addTimer(() => askCornerChoice(token), 360, token);
+      } else {
+        triggerHaptic('error');
+        speedHadMistake = true;
+        speedRoundMistakeCount++;
+        btn.dataset.cooling = '1';
+        btn.classList.remove('wrong-shake'); void btn.offsetWidth; btn.classList.add('wrong-shake');
+        setInstruction('Diğer seçenekti, tekrar dokunun.', 'soft-warn');
+        addTimer(() => {
+          btn.classList.remove('wrong-shake');
+          btn.dataset.cooling = '0';
+        }, 700);
+      }
+    };
+    speedChoicesEl.appendChild(btn);
+  });
+}
+
+function askCornerChoice(token) {
+  if (currentMode !== 'speed' || token !== roundToken) return;
+  speedStep = 'corner';
+  speedChoicesEl.style.display = 'none';
+  speedRetryWrapEl.style.display = 'none';
+  setRuleBadge('ADIM 2 / 2 · ÇEVRE');
+  setInstruction('2. Adım: <strong>Ayçiçeği (🌻)</strong> nerede belirdi?');
+  for (let i = 0; i < 9; i++) {
+    const s = document.getElementById(`slot-${i}`);
+    if (s) {
+      s.innerHTML = '?';
+      s.classList.add('clickable');
+    }
+  }
+}
+
+function handleCornerPick(index) {
+  if (speedStep !== 'corner' || isPaused) return;
+  const slotEl = document.getElementById(`slot-${index}`);
+  if (!slotEl || slotEl.dataset.cooling === '1' || slotEl.classList.contains('correct')) return;
+
+  if (index === targetCorner) {
+    triggerHaptic('ok');
+    speedStep = 'idle';
+    setRuleBadge('');
+    for (let i = 0; i < 9; i++) {
+      const s = document.getElementById(`slot-${i}`);
+      if (s) {
+        s.classList.remove('clickable');
+        if (i !== index) s.innerHTML = '';
       }
     }
-    speedWaitingInput = true; speedStimulusAt = Date.now();
-    setInstruction('Sarı yıldıza dokunun!');
-  }, delayMs);
-}
+    slotEl.innerHTML = '🌻';
+    slotEl.classList.add('correct');
 
-function handleDotPick(idx, cellEl, token) {
-  if (!speedWaitingInput || token !== roundToken) return;
-  if (idx === speedActiveIdx) {
-    triggerHaptic('ok');
-    speedRts.push(Date.now() - speedStimulusAt);
-    speedWaitingInput = false; speedStep++;
-    cellEl.classList.remove('target'); cellEl.classList.add('hit'); cellEl.textContent = '✓';
-    if (speedStep >= speedTotalSteps) addTimer(() => finishSpeedRound(token), 350);
-    else addTimer(() => nextSpeedCue(token), 420);
+    const log = getTodayLog();
+    log.totalRounds++;
+    log.speedRounds++;
+    log.speedMistakes += speedRoundMistakeCount;
+    if (speedRetryUsed) log.speedRetries++;
+    if (!speedHadMistake && !speedRetryUsed) log.speedCleanRounds++;
+    log.speedFlashMsList = log.speedFlashMsList.concat([speedActiveFlashMs]).slice(-120);
+
+    let msg = '';
+    if (!speedHadMistake && !speedRetryUsed) {
+      state.speedStreakSuccess++;
+      state.speedStreakFail = 0;
+      if (state.speedStreakSuccess >= 2) {
+        state.flashMs = Math.max(250, state.flashMs - 120);
+        if (state.flashMs < state.bestFlashMs) state.bestFlashMs = state.flashMs;
+        state.speedStreakSuccess = 0;
+        msg = `Süper hız! Süre <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong> oldu`;
+      } else {
+        msg = 'Harika odaklanma! İkisini de yakaladınız.';
+      }
+    } else if (speedRetryUsed && !speedHadMistake) {
+      msg = 'Güzel! Tekrar bakışta doğru yakaladınız.';
+    } else {
+      state.speedStreakFail++;
+      state.speedStreakSuccess = 0;
+      if (state.speedStreakFail >= 3) {
+        state.flashMs = Math.min(1500, state.flashMs + 150);
+        state.speedStreakFail = 0;
+        msg = `Süre rahatlatıldı: <strong>${(state.flashMs / 1000).toFixed(2)} sn</strong>`;
+      } else {
+        msg = 'Güzel! Yeni tura geçelim.';
+      }
+    }
+
+    safeSave();
+    setInstruction(msg + checkDailyGoalSuffix(), 'good');
+    endRoundUI('Sonraki Tur');
   } else {
-    triggerHaptic('error'); speedMistakes++;
-    cellEl.classList.remove('wrong-shake'); void cellEl.offsetWidth; cellEl.classList.add('wrong-shake');
-    setInstruction('Sarı yıldızlı daireye dokunun.', 'soft-warn');
+    triggerHaptic('error');
+    speedHadMistake = true;
+    speedRoundMistakeCount++;
+    slotEl.dataset.cooling = '1';
+    slotEl.classList.remove('wrong-shake'); void slotEl.offsetWidth; slotEl.classList.add('wrong-shake');
+    setInstruction('Burada değildi, başka bir kutucuğa dokunun.', 'soft-warn');
+    addTimer(() => {
+      slotEl.classList.remove('wrong-shake');
+      slotEl.dataset.cooling = '0';
+    }, 700);
   }
 }
 
-function finishSpeedRound(token) {
-  if (token !== roundToken) return;
-  clearDotClasses(); setRuleBadge('');
-  const medRt = median(speedRts) || 0;
-  const log = getTodayLog();
-  log.totalRounds++; log.speedRounds++; log.speedMistakes += speedMistakes;
-  log.speedRts = log.speedRts.concat(speedRts).slice(-120);
-
-  if (speedMistakes === 0 && medRt <= (1650 - state.speedLevel * 120)) {
-    state.speedStreak++; state.speedMissStreak = 0;
-    if (state.speedStreak >= 2 && state.speedLevel < 5) { state.speedLevel++; state.speedStreak = 0; }
-  } else if (speedMistakes >= 3) {
-    state.speedStreak = 0; state.speedMissStreak++;
-    if (state.speedMissStreak >= 2 && state.speedLevel > 1) { state.speedLevel--; state.speedMissStreak = 0; }
-  }
-  safeSave(); updateHeader();
-  setInstruction(`Harika! Ortalama hız: ${(medRt / 1000).toFixed(2)} sn` + (speedMistakes === 0 ? ' (Hatasız)' : ` (${speedMistakes} yanlış)`), 'good');
-  mainBtn.textContent = 'Sonraki Tur'; mainBtn.style.display = 'block';
-}
-
-// ===== MODE 3: MEKAN =====
+// ===== MOD 3: MEKAN =====
 let spatialGridSize = 9, spatialPlacements = [], spatialQueryQueue = [], spatialQueryIdx = 0;
-let spatialInputOpen = false, spatialItemMisses = 0, spatialRoundMisses = 0;
+let spatialInputOpen = false, spatialItemMisses = 0, spatialRoundMisses = 0, spatialFirstTryHits = 0;
 
 function startSpatialRound() {
   clearTimers(); const token = ++roundToken; clearStage(); mainBtn.style.display = 'none';
   const lvl = state.spatialLevel;
   spatialGridSize = lvl >= 3 ? 12 : 9;
   const itemCount = lvl === 1 ? 2 : (lvl <= 3 ? 3 : 4);
-  const studyMs = lvl === 1 ? 4500 : (lvl <= 3 ? 5600 : 6500);
+  const baseStudyMs = lvl === 1 ? 4800 : (lvl <= 3 ? 5800 : 6800);
+  const studyMs = Math.round(baseStudyMs * (state.tempoMode === 'relaxed' ? 1.15 : 0.90));
 
   const chosenItems = pickUniqueItems(itemCount);
   const cellIndices = shuffle(Array.from({ length: spatialGridSize }, (_, i) => i)).slice(0, itemCount);
   spatialPlacements = chosenItems.map((it, i) => ({ index: cellIndices[i], item: it }));
   spatialQueryQueue = shuffle(spatialPlacements.slice());
-  spatialQueryIdx = 0; spatialItemMisses = 0; spatialRoundMisses = 0; spatialInputOpen = false;
+  spatialQueryIdx = 0; spatialItemMisses = 0; spatialRoundMisses = 0; spatialFirstTryHits = 0; spatialInputOpen = false;
 
   gridEl.className = 'spatial-grid'; gridEl.style.display = 'grid';
   for (let i = 0; i < spatialGridSize; i++) {
@@ -1291,8 +2252,13 @@ function startSpatialRound() {
   }
   setRuleBadge('YERLERİNİ AKLINIZDA TUTUN');
   setInstruction('Eşyaların hangi kutuda olduğuna bakın.');
-  startProgressBar(studyMs, token);
-  addTimer(() => { if (token !== roundToken) return; hideProgressBar(); hideSpatialBoard(token); }, studyMs);
+  onPauseResumeRestart = null;
+  startProgressBar(studyMs, token, null);
+  addTimer(() => {
+    if (token !== roundToken) return;
+    hideProgressBar();
+    hideSpatialBoard(token);
+  }, studyMs, token);
 }
 
 function hideSpatialBoard(token) {
@@ -1318,15 +2284,20 @@ function askNextSpatialTarget() {
 }
 
 function handleSpatialCellClick(idx, cellEl, token) {
-  if (!spatialInputOpen || token !== roundToken || cellEl.classList.contains('found') || cellEl.dataset.cooling === '1') return;
+  if (!spatialInputOpen || isPaused || token !== roundToken || cellEl.classList.contains('found') || cellEl.dataset.cooling === '1') return;
   const target = spatialQueryQueue[spatialQueryIdx];
   if (idx === target.index) {
     triggerHaptic('ok'); clearHintPulses(gridEl);
+    if (spatialItemMisses === 0) spatialFirstTryHits++;
     cellEl.classList.add('found');
     cellEl.innerHTML = `<div class="emoji">${target.item.emoji}</div><div class="label">${target.item.label}</div>`;
     spatialQueryIdx++;
-    if (spatialQueryIdx >= spatialQueryQueue.length) { spatialInputOpen = false; addTimer(() => finishSpatialRound(token), 450); }
-    else addTimer(() => askNextSpatialTarget(), 450);
+    if (spatialQueryIdx >= spatialQueryQueue.length) {
+      spatialInputOpen = false;
+      addTimer(() => finishSpatialRound(token), 500, token);
+    } else {
+      addTimer(() => askNextSpatialTarget(), 500, token);
+    }
   } else {
     triggerHaptic('error'); spatialItemMisses++; spatialRoundMisses++;
     cellEl.dataset.cooling = '1';
@@ -1348,38 +2319,49 @@ function finishSpatialRound(token) {
   const clean = spatialRoundMisses === 0;
   const log = getTodayLog();
   log.totalRounds++; log.spatialRounds++; log.spatialTotalItems += totalItems;
-  log.spatialHits += Math.max(0, totalItems - Math.min(totalItems, spatialRoundMisses));
+  log.spatialHits += spatialFirstTryHits;
   if (clean) log.spatialClean++;
 
+  let msg = '';
   if (clean) {
     state.spatialStreak++; state.spatialMissStreak = 0;
     if (state.spatialStreak >= 2 && state.spatialLevel < 5) {
       state.spatialLevel++; state.spatialStreak = 0;
-      setInstruction(`Mükemmel! Yeni seviye: Seviye ${state.spatialLevel}`, 'good');
-    } else setInstruction('Harika! Tüm eşyaların yerini bildiniz.', 'good');
+      msg = `Mükemmel! Yeni seviye: Seviye ${state.spatialLevel}`;
+    } else msg = 'Harika! Tüm eşyaların yerini ilk denemede bildiniz.';
   } else {
     state.spatialStreak = 0;
     if (spatialRoundMisses >= 3) {
       state.spatialMissStreak++;
       if (state.spatialMissStreak >= 2 && state.spatialLevel > 1) {
         state.spatialLevel--; state.spatialMissStreak = 0;
-        setInstruction(`Tempo rahatlatıldı (Seviye ${state.spatialLevel}).`);
-      } else setInstruction('Tebrikler, yerleri tamamladınız.', 'good');
-    } else setInstruction('Güzel! Küçük bir düzeltmeyle hepsini buldunuz.', 'good');
+        msg = `Tempo rahatlatıldı (Seviye ${state.spatialLevel}).`;
+      } else msg = 'Tebrikler, yerleri tamamladınız.';
+    } else msg = 'Güzel! Küçük bir düzeltmeyle hepsini buldunuz.';
   }
-  safeSave(); updateHeader();
-  mainBtn.textContent = 'Sonraki Tur'; mainBtn.style.display = 'block';
+  safeSave();
+  setInstruction(msg + checkDailyGoalSuffix(), 'good');
+  endRoundUI('Sonraki Tur');
 }
 
-// ===== MODE 4 (YENİ): TRAFİK / IŞIK KURALI (Go/No-Go) =====
-let trafficSignals = [], trafficIdx = 0, trafficCurrentColor = null, trafficAccepting = false, trafficResponded = false;
-let trafficStimulusAt = 0, trafficHits = 0, trafficGoTotal = 0, trafficOmissions = 0, trafficNoGoTotal = 0, trafficCommissions = 0;
-let trafficRts = [], trafficCorrectCount = 0;
+// ===== MOD 4: IŞIK / TRAFİK (Yaşlı Dostu Go/No-Go) =====
+let trafficSignals = [], trafficIdx = 0, trafficCurrentColor = null;
+let trafficAccepting = false, trafficResponded = false, trafficIsPractice = false;
+let trafficStimulusAt = 0, trafficHits = 0, trafficGoTotal = 0, trafficOmissions = 0;
+let trafficNoGoTotal = 0, trafficCommissions = 0, trafficRts = [], trafficCorrectCount = 0;
+
+function renderTrafficLegend(lvl) {
+  trafficLegendEl.innerHTML = lvl >= 3
+    ? `<span class="legend-pill go">🟢 ✓ DOKUN</span><span class="legend-pill wait-yellow">🟡 ⏳ BEKLE</span><span class="legend-pill wait-red">🔴 ✋ BEKLE</span>`
+    : `<span class="legend-pill go">🟢 ✓ DOKUN</span><span class="legend-pill wait-red">🔴 ✋ BEKLE</span>`;
+}
 
 function resetTrafficLamps() {
-  lampRedEl.classList.remove('on'); lampYellowEl.classList.remove('on'); lampGreenEl.classList.remove('on');
-  trafficTapBtn.className = 'traffic-tap-btn ready';
-  trafficTapBtn.textContent = 'DOKUN';
+  lampRedEl.classList.remove('on'); lampRedEl.textContent = '';
+  lampYellowEl.classList.remove('on'); lampYellowEl.textContent = '';
+  lampGreenEl.classList.remove('on'); lampGreenEl.textContent = '';
+  trafficTapBtn.className = 'traffic-tap-btn idle';
+  trafficTapBtn.textContent = 'HAZIR OLUN';
 }
 
 function startTrafficRound() {
@@ -1398,78 +2380,150 @@ function startTrafficRound() {
 
   trafficIdx = 0; trafficHits = 0; trafficGoTotal = 0; trafficOmissions = 0;
   trafficNoGoTotal = 0; trafficCommissions = 0; trafficRts = []; trafficCorrectCount = 0;
-  trafficCurrentColor = null; trafficAccepting = false; trafficResponded = false;
+  trafficCurrentColor = null; trafficAccepting = false; trafficResponded = false; trafficIsPractice = true;
 
   trafficStageEl.style.display = 'flex';
+  renderTrafficLegend(lvl);
   resetTrafficLamps();
-  trafficStepTextEl.textContent = `0 / ${totalCount}`;
+  trafficStepTextEl.textContent = 'Alıştırma';
   trafficScoreTextEl.textContent = 'Doğru: 0';
-  setRuleBadge(lvl >= 3 ? 'YEŞİL: DOKUN · KIRMIZI/SARI: BEKLE' : 'YEŞİL: DOKUN · KIRMIZI: BEKLE');
-  setInstruction('Hazırlanın, ışıklar başlıyor...', 'neutral');
-  addTimer(() => showNextTrafficSignal(token), 950);
+  setRuleBadge('ALIŞTIRMA (PUANSIZ)', 'practice');
+  setInstruction('Önce 1 ısınma ışığı geliyor...', 'neutral');
+  onPauseResumeRestart = () => runTrafficPracticeSignal(token);
+  addTimer(() => runTrafficPracticeSignal(token), 1000, token);
+}
+
+function runTrafficPracticeSignal(token) {
+  if (token !== roundToken) return;
+  resetTrafficLamps();
+  trafficIsPractice = true;
+  trafficCurrentColor = 'green';
+  trafficAccepting = true;
+  trafficResponded = false;
+  onPauseResumeRestart = () => runTrafficPracticeSignal(token);
+
+  lampGreenEl.classList.add('on');
+  lampGreenEl.textContent = '✓';
+  trafficTapBtn.className = 'traffic-tap-btn armed';
+  trafficTapBtn.textContent = 'YEŞİLSE DOKUN';
+  setRuleBadge('ALIŞTIRMA (PUANSIZ)', 'practice');
+  setInstruction('Yeşil yandı! Alttaki düğmeye dokunun.', 'good');
 }
 
 function showNextTrafficSignal(token) {
   if (token !== roundToken) return;
   if (trafficIdx >= trafficSignals.length) { finishTrafficRound(token); return; }
 
-  resetTrafficLamps(); trafficCurrentColor = null; trafficAccepting = false; trafficResponded = false;
-  const pauseMs = Math.max(450, 900 - state.trafficLevel * 60 + Math.floor(Math.random() * 350));
-  setInstruction('Hazır...', 'neutral');
+  trafficIsPractice = false;
+  resetTrafficLamps();
+  trafficCurrentColor = null; trafficAccepting = false; trafficResponded = false;
+
+  const lvl = state.trafficLevel;
+  const f = tempoFactor();
+  const minPause = Math.round(Math.max(850, 1450 - lvl * 110) * f);
+  const pauseMs = minPause + Math.floor(Math.random() * 480);
+
+  setRuleBadge(lvl >= 3 ? 'YEŞİL: DOKUN · KIRMIZI / SARI: BEKLE' : 'YEŞİL: DOKUN · KIRMIZI: BEKLE');
+  setInstruction('Bekleyin, ışık birazdan yanacak...', 'neutral');
   trafficStepTextEl.textContent = `${trafficIdx + 1} / ${trafficSignals.length}`;
+  onPauseResumeRestart = () => showNextTrafficSignal(token);
 
   addTimer(() => {
     if (token !== roundToken) return;
     const color = trafficSignals[trafficIdx];
-    trafficCurrentColor = color; trafficAccepting = true; trafficResponded = false; trafficStimulusAt = Date.now();
-    const goWindowMs = Math.max(1700, 2900 - state.trafficLevel * 220);
-    const noGoWindowMs = Math.max(1650, 2300 - state.trafficLevel * 110);
+    trafficCurrentColor = color;
+    trafficAccepting = true;
+    trafficResponded = false;
+    trafficStimulusAt = Date.now();
+    onPauseResumeRestart = () => showNextTrafficSignal(token);
+
+    const goBaseTable = { 1: 4500, 2: 4100, 3: 3700, 4: 3250, 5: 2800 };
+    const noGoBaseTable = { 1: 2600, 2: 2450, 3: 2300, 4: 2150, 5: 2000 };
+    const goWindowMs = clamp(Math.round((goBaseTable[lvl] || 3700) * f), 2200, 5000);
+    const noGoWindowMs = clamp(Math.round((noGoBaseTable[lvl] || 2300) * f), 1700, 3000);
+
+    // Tüm aktif ışıklarda sabit metin (cevabı ele vermez)
+    trafficTapBtn.className = 'traffic-tap-btn armed';
+    trafficTapBtn.textContent = 'YEŞİLSE DOKUN';
 
     if (color === 'green') {
-      trafficGoTotal++; lampGreenEl.classList.add('on');
-      setInstruction('YEŞİL! Şimdi dokunun.', 'good');
-      startProgressBar(goWindowMs, token);
+      trafficGoTotal++;
+      lampGreenEl.classList.add('on');
+      lampGreenEl.textContent = '✓';
+      setInstruction('YEŞİL! Şimdi düğmeye dokunun.', 'good');
+      startProgressBar(goWindowMs, token, null);
       addTimer(() => {
         if (token !== roundToken || trafficResponded) return;
         trafficAccepting = false; trafficOmissions++; hideProgressBar();
-        setInstruction('Kaçtı, sorun değil.', 'soft-warn');
-        trafficIdx++; addTimer(() => showNextTrafficSignal(token), 650);
-      }, goWindowMs);
+        trafficTapBtn.className = 'traffic-tap-btn idle';
+        trafficTapBtn.textContent = 'SÜRE DOLDU';
+        setInstruction('Süre doldu, sorun değil.', 'soft-warn');
+        trafficIdx++;
+        onPauseResumeRestart = null;
+        addTimer(() => showNextTrafficSignal(token), 1450, token);
+      }, goWindowMs, token);
     } else {
       trafficNoGoTotal++;
-      (color === 'yellow' ? lampYellowEl : lampRedEl).classList.add('on');
-      setInstruction(color === 'yellow' ? 'SARI! Dokunmadan bekleyin.' : 'KIRMIZI! Bekleyin, dokunmayın.', 'soft-warn');
-      startProgressBar(noGoWindowMs, token);
+      if (color === 'yellow') {
+        lampYellowEl.classList.add('on');
+        lampYellowEl.textContent = '⏳';
+        setInstruction('SARI! Dokunmadan bekleyin.', 'soft-warn');
+      } else {
+        lampRedEl.classList.add('on');
+        lampRedEl.textContent = '✋';
+        setInstruction('KIRMIZI! Bekleyin, dokunmayın.', 'soft-warn');
+      }
+      startProgressBar(noGoWindowMs, token, null);
       addTimer(() => {
         if (token !== roundToken || trafficResponded) return;
         trafficAccepting = false; trafficCorrectCount++;
         trafficScoreTextEl.textContent = `Doğru: ${trafficCorrectCount}`;
         hideProgressBar(); triggerHaptic('ok');
+        trafficTapBtn.className = 'traffic-tap-btn ok-flash';
+        trafficTapBtn.textContent = '✓ GÜZEL BEKLEDİNİZ';
         setInstruction('Harika beklediniz!', 'good');
-        trafficIdx++; addTimer(() => showNextTrafficSignal(token), 650);
-      }, noGoWindowMs);
+        trafficIdx++;
+        onPauseResumeRestart = null;
+        addTimer(() => showNextTrafficSignal(token), 1450, token);
+      }, noGoWindowMs, token);
     }
-  }, pauseMs);
+  }, pauseMs, token);
 }
 
 function handleTrafficTap() {
-  if (!trafficAccepting || trafficResponded) return;
+  if (!trafficAccepting || trafficResponded || isPaused) return;
   const token = roundToken;
-  trafficResponded = true; trafficAccepting = false; hideProgressBar();
+  trafficResponded = true;
+  trafficAccepting = false;
+  hideProgressBar();
+  onPauseResumeRestart = null;
+
+  if (trafficIsPractice) {
+    triggerHaptic('ok');
+    trafficTapBtn.className = 'traffic-tap-btn ok-flash';
+    trafficTapBtn.textContent = '✓ HARİKA!';
+    setInstruction('Alıştırma tamam! Şimdi gerçek tur başlıyor.', 'good');
+    addTimer(() => { if (token === roundToken) showNextTrafficSignal(token); }, 1400, token);
+    return;
+  }
 
   if (trafficCurrentColor === 'green') {
     triggerHaptic('ok');
-    trafficHits++; trafficCorrectCount++; trafficRts.push(Date.now() - trafficStimulusAt);
-    trafficTapBtn.className = 'traffic-tap-btn ok-flash'; trafficTapBtn.textContent = 'GÜZEL!';
+    trafficHits++; trafficCorrectCount++;
+    trafficRts.push(Date.now() - trafficStimulusAt);
+    trafficTapBtn.className = 'traffic-tap-btn ok-flash';
+    trafficTapBtn.textContent = '✓ DOĞRU!';
     trafficScoreTextEl.textContent = `Doğru: ${trafficCorrectCount}`;
     setInstruction('Güzel! Zamanında dokundunuz.', 'good');
   } else {
-    triggerHaptic('error'); trafficCommissions++;
-    trafficTapBtn.className = 'traffic-tap-btn warn-flash wrong-shake'; trafficTapBtn.textContent = 'BEKLE';
-    setInstruction(trafficCurrentColor === 'yellow' ? 'Sarıda bekliyoruz.' : 'Kırmızıda bekliyoruz.', 'soft-warn');
+    triggerHaptic('error');
+    trafficCommissions++;
+    trafficTapBtn.className = 'traffic-tap-btn warn-flash wrong-shake';
+    trafficTapBtn.textContent = '✋ BEKLEMELİYDİK';
+    setInstruction(trafficCurrentColor === 'yellow' ? 'Sarıda dokunmadan bekliyoruz.' : 'Kırmızıda dokunmadan bekliyoruz.', 'soft-warn');
   }
   trafficIdx++;
-  addTimer(() => { if (token === roundToken) showNextTrafficSignal(token); }, 680);
+  addTimer(() => { if (token === roundToken) showNextTrafficSignal(token); }, 1450, token);
 }
 
 function finishTrafficRound(token) {
@@ -1483,20 +2537,28 @@ function finishTrafficRound(token) {
   log.trafficRts = log.trafficRts.concat(trafficRts).slice(-120);
 
   const accuracy = total > 0 ? trafficCorrectCount / total : 0;
+  let msg = '';
   if (accuracy >= 0.875 && trafficCommissions === 0) {
     state.trafficStreak++; state.trafficMissStreak = 0;
-    if (state.trafficStreak >= 2 && state.trafficLevel < 5) { state.trafficLevel++; state.trafficStreak = 0; }
+    if (state.trafficStreak >= 2 && state.trafficLevel < 5) {
+      state.trafficLevel++; state.trafficStreak = 0;
+      msg = `Tebrikler! Yeni seviye: Seviye ${state.trafficLevel}`;
+    }
   } else if (trafficCommissions >= 2 || accuracy < 0.6) {
     state.trafficStreak = 0; state.trafficMissStreak++;
-    if (state.trafficMissStreak >= 2 && state.trafficLevel > 1) { state.trafficLevel--; state.trafficMissStreak = 0; }
+    if (state.trafficMissStreak >= 2 && state.trafficLevel > 1) {
+      state.trafficLevel--; state.trafficMissStreak = 0;
+      msg = `Tempo rahatlatıldı (Seviye ${state.trafficLevel}).`;
+    }
   }
-  safeSave(); updateHeader();
+  safeSave();
   const medRt = median(trafficRts);
-  setInstruction(`Tebrikler! ${trafficCorrectCount}/${total} doğru${medRt ? ` · Hız: ${(medRt / 1000).toFixed(2)} sn` : ''}`, 'good');
-  mainBtn.textContent = 'Sonraki Tur'; mainBtn.style.display = 'block';
+  if (!msg) msg = `Tebrikler! ${trafficCorrectCount}/${total} doğru${medRt ? ` · Medyan tepki: ${(medRt / 1000).toFixed(2)} sn` : ''}`;
+  setInstruction(msg + checkDailyGoalSuffix(), 'good');
+  endRoundUI('Sonraki Tur');
 }
 
-// ===== FAMILY REPORT & BACKUP =====
+// ===== AİLE RAPORU, WHATSAPP ÖZETİ & YEDEKLEME =====
 function aggregateLast7Days() {
   const agg = defaultDayLog(); agg.days = []; let activeDays = 0;
   for (let offset = -6; offset <= 0; offset++) {
@@ -1508,9 +2570,14 @@ function aggregateLast7Days() {
     agg.days.push({ label, rounds });
     if (!raw) continue;
     const d = Object.assign(defaultDayLog(), raw);
-    agg.totalRounds += d.totalRounds; agg.pazarRounds += d.pazarRounds; agg.pazarCleanRounds += d.pazarCleanRounds;
+    agg.totalRounds += d.totalRounds;
+    agg.pazarRounds += d.pazarRounds; agg.pazarCleanRounds += d.pazarCleanRounds;
+    agg.pazarOneByOneRounds += d.pazarOneByOneRounds; agg.pazarOneByOneClean += d.pazarOneByOneClean;
+    agg.pazarReverseRounds += d.pazarReverseRounds; agg.pazarReverseClean += d.pazarReverseClean;
     agg.delayedTotal += d.delayedTotal; agg.delayedCorrect += d.delayedCorrect;
-    agg.speedRounds += d.speedRounds; agg.speedRts = agg.speedRts.concat(d.speedRts || []);
+    agg.speedRounds += d.speedRounds; agg.speedCleanRounds += d.speedCleanRounds;
+    agg.speedMistakes += d.speedMistakes; agg.speedRetries += d.speedRetries;
+    agg.speedFlashMsList = agg.speedFlashMsList.concat(d.speedFlashMsList || []);
     agg.spatialRounds += d.spatialRounds; agg.spatialClean += d.spatialClean;
     agg.spatialHits += d.spatialHits; agg.spatialTotalItems += d.spatialTotalItems;
     agg.trafficRounds += d.trafficRounds; agg.trafficGoTotal += d.trafficGoTotal; agg.trafficHits += d.trafficHits;
@@ -1524,15 +2591,18 @@ function aggregateLast7Days() {
 function pctText(part, whole) { return (!whole || whole <= 0) ? '—' : `%${Math.round((part / whole) * 100)}`; }
 
 function openReport() {
-  backupMsgEl.textContent = '';
+  if (roundActive && !isPaused) togglePause(true);
+  backupMsgEl.textContent = ''; backupMsgEl.className = 'ver-note';
+  waMsgEl.textContent = ''; waMsgEl.className = 'ver-note';
   const today = getTodayLogReadOnly();
   const w = aggregateLast7Days();
   const maxDayRounds = Math.max(1, ...w.days.map(x => x.rounds));
-  const speedMed = median(w.speedRts), trafficMed = median(w.trafficRts);
+  const flashMed = median(w.speedFlashMsList);
+  const trafficMed = median(w.trafficRts);
   const noGoCorrect = Math.max(0, w.trafficNoGoTotal - w.trafficCommissions);
 
   const statusNote = w.totalRounds >= 6
-    ? `Son 7 günde ${w.activeDays} aktif günde toplam ${w.totalRounds} tur tamamlandı. Veriler kararlı biçimde takip ediliyor.`
+    ? `Son 7 günde ${w.activeDays} aktif günde toplam ${w.totalRounds} tur tamamlandı.`
     : 'Yeterli veri biriktikçe 7 günlük eğilim daha net okunacaktır.';
 
   const barsHtml = w.days.map(d => {
@@ -1543,7 +2613,7 @@ function openReport() {
   reportContentEl.innerHTML = `
     <div class="report-card">
       <h3><span>📅 Son 7 Günlük Özet</span><span style="color:var(--accent)">${w.totalRounds} Tur</span></h3>
-      <p>Bugün: <strong>${today.totalRounds}</strong> tur · ${statusNote}</p>
+      <p>Bugün: <strong>${today.totalRounds} / ${DAILY_GOAL}</strong> tur · Tempo: <strong>${state.tempoMode === 'relaxed' ? 'Rahat' : 'Normal'}</strong><br>${statusNote}</p>
       <div class="trend-bars">${barsHtml}</div>
     </div>
     <div class="report-card">
@@ -1551,19 +2621,23 @@ function openReport() {
       <div class="metric-grid">
         <div class="metric-box"><div class="m-label">Hatasız Tamamlama</div><div class="m-val">${pctText(w.pazarCleanRounds, w.pazarRounds)}</div></div>
         <div class="metric-box"><div class="m-label">Önceki Tur Hatırlama</div><div class="m-val">${pctText(w.delayedCorrect, w.delayedTotal)}</div></div>
+        <div class="metric-box"><div class="m-label">Tek Tek Flaş</div><div class="m-val">${pctText(w.pazarOneByOneClean, w.pazarOneByOneRounds)}</div></div>
+        <div class="metric-box"><div class="m-label">Ters Sıra</div><div class="m-val">${pctText(w.pazarReverseClean, w.pazarReverseRounds)}</div></div>
       </div>
     </div>
     <div class="report-card">
-      <h3><span>⚡ 9-Nokta (İşlem Hızı)</span><span style="color:var(--accent)">Seviye ${state.speedLevel}</span></h3>
+      <h3><span>⚡ 9-Nokta (Çift Görev Dikkat)</span><span style="color:var(--accent)">Seviye ${flashToSpeedLevel(state.flashMs)}</span></h3>
       <div class="metric-grid">
-        <div class="metric-box"><div class="m-label">Medyan Tepki</div><div class="m-val">${speedMed ? (speedMed/1000).toFixed(2)+' sn' : '—'}</div></div>
-        <div class="metric-box"><div class="m-label">Toplam Tur</div><div class="m-val">${w.speedRounds}</div></div>
+        <div class="metric-box"><div class="m-label">Aktif / En İyi Flaş</div><div class="m-val">${(state.flashMs/1000).toFixed(2)} / ${(state.bestFlashMs/1000).toFixed(2)} sn</div></div>
+        <div class="metric-box"><div class="m-label">Hatasız Tur (7 Gün)</div><div class="m-val">${pctText(w.speedCleanRounds, w.speedRounds)}</div></div>
+        <div class="metric-box"><div class="m-label">Medyan Flaş (7 Gün)</div><div class="m-val">${flashMed ? (flashMed/1000).toFixed(2)+' sn' : '—'}</div></div>
+        <div class="metric-box"><div class="m-label">Tekrar Gösterim</div><div class="m-val">${w.speedRetries}</div></div>
       </div>
     </div>
     <div class="report-card">
       <h3><span>🧭 Mekan (Uzamsal Hafıza)</span><span style="color:var(--accent)">Seviye ${state.spatialLevel}</span></h3>
       <div class="metric-grid">
-        <div class="metric-box"><div class="m-label">Konum Doğruluğu</div><div class="m-val">${pctText(w.spatialHits, w.spatialTotalItems)}</div></div>
+        <div class="metric-box"><div class="m-label">İlk Deneme Doğruluk</div><div class="m-val">${pctText(w.spatialHits, w.spatialTotalItems)}</div></div>
         <div class="metric-box"><div class="m-label">Hatasız Tur</div><div class="m-val">${pctText(w.spatialClean, w.spatialRounds)}</div></div>
       </div>
     </div>
@@ -1581,33 +2655,140 @@ function openReport() {
 
 function closeReport() { reportModalEl.classList.remove('open'); }
 
-function exportBackup() {
+function robustCopy(text, textareaEl) {
+  return new Promise((resolve) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => {
+        resolve(legacyCopy(text, textareaEl));
+      });
+    } else {
+      resolve(legacyCopy(text, textareaEl));
+    }
+  });
+}
+
+function legacyCopy(text, visibleTextarea) {
   try {
-    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), appVersion: APP_VERSION, data: state }, null, 2);
+    const el = visibleTextarea || document.createElement('textarea');
+    const temp = !visibleTextarea;
+    if (temp) {
+      el.value = text;
+      el.style.position = 'fixed';
+      el.style.left = '-9999px';
+      document.body.appendChild(el);
+    } else {
+      el.value = text;
+    }
+    el.focus();
+    el.select();
+    el.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    if (temp) document.body.removeChild(el);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+function buildWhatsappText() {
+  const today = getTodayLogReadOnly();
+  const w = aggregateLast7Days();
+  const flashMed = median(w.speedFlashMsList);
+  const trafficMed = median(w.trafficRts);
+  const noGoCorrect = Math.max(0, w.trafficNoGoTotal - w.trafficCommissions);
+  return [
+    `📊 Zihin Egzersizi — 7 Günlük Özet (${getLocalDateKey(0)})`,
+    `Bugün: ${today.totalRounds}/${DAILY_GOAL} tur | 7 gün toplam: ${w.totalRounds} tur (${w.activeDays} aktif gün)`,
+    `Tempo: ${state.tempoMode === 'relaxed' ? 'Rahat' : 'Normal'}`,
+    '',
+    `🛒 Liste (Sev.${state.pazarLevel}): Hatasız ${pctText(w.pazarCleanRounds, w.pazarRounds)} | Tek Tek ${pctText(w.pazarOneByOneClean, w.pazarOneByOneRounds)} | Önceki Tur ${pctText(w.delayedCorrect, w.delayedTotal)}`,
+    `⚡ 9-Nokta (Sev.${flashToSpeedLevel(state.flashMs)}): Aktif ${(state.flashMs/1000).toFixed(2)} sn / En İyi ${(state.bestFlashMs/1000).toFixed(2)} sn | Hatasız ${pctText(w.speedCleanRounds, w.speedRounds)}${flashMed ? ` | Medyan ${(flashMed/1000).toFixed(2)} sn` : ''}`,
+    `🧭 Mekan (Sev.${state.spatialLevel}): İlk Deneme ${pctText(w.spatialHits, w.spatialTotalItems)} | Hatasız ${pctText(w.spatialClean, w.spatialRounds)}`,
+    `🚦 Işık (Sev.${state.trafficLevel}): Bekleme ${pctText(noGoCorrect, w.trafficNoGoTotal)} | Yeşil ${pctText(w.trafficHits, w.trafficGoTotal)}${trafficMed ? ` | Medyan Tepki ${(trafficMed/1000).toFixed(2)} sn` : ''}`
+  ].join('\n');
+}
+
+function copyWhatsappSummary() {
+  robustCopy(buildWhatsappText(), null).then(ok => {
+    waMsgEl.textContent = ok ? 'Özet panoya kopyalandı. WhatsApp veya Notlar’a yapıştırabilirsiniz.' : 'Kopyalanamadı; tekrar deneyin.';
+    waMsgEl.className = 'ver-note ' + (ok ? 'ok' : 'err');
+  });
+}
+
+function getBackupPayload() {
+  return JSON.stringify({ exportedAt: new Date().toISOString(), appVersion: APP_VERSION, data: state }, null, 2);
+}
+
+function copyBackupJson() {
+  const payload = getBackupPayload();
+  backupTextareaEl.value = payload;
+  robustCopy(payload, backupTextareaEl).then(ok => {
+    backupMsgEl.textContent = ok
+      ? 'Yedek JSON panoya kopyalandı ve kutuya yerleştirildi.'
+      : 'Otomatik kopyalanamadı; yukarıdaki kutudan seçip kopyalayabilirsiniz.';
+    backupMsgEl.className = 'ver-note ' + (ok ? 'ok' : 'err');
+  });
+}
+
+function restoreFromTextarea() {
+  const raw = (backupTextareaEl.value || '').trim();
+  if (!raw) {
+    backupMsgEl.textContent = 'Lütfen önce yedek JSON metnini yukarıdaki kutuya yapıştırın.';
+    backupMsgEl.className = 'ver-note err';
+    return;
+  }
+  applyImportedJson(raw);
+}
+
+function applyImportedJson(rawText) {
+  try {
+    const parsed = JSON.parse(rawText);
+    const next = parsed && parsed.data ? parsed.data : parsed;
+    if (!next || typeof next !== 'object' || !next.dailyLogs) {
+      backupMsgEl.textContent = 'Geçersiz yedek formatı (dailyLogs bulunamadı).';
+      backupMsgEl.className = 'ver-note err';
+      return;
+    }
+    state = migrateParsedState(next);
+    safeSave();
+    updateHeader();
+    updateTempoUI();
+    openReport();
+    backupMsgEl.textContent = 'Yedek başarıyla geri yüklendi!';
+    backupMsgEl.className = 'ver-note ok';
+  } catch (e) {
+    backupMsgEl.textContent = 'JSON okunamadı; metnin eksiksiz olduğundan emin olun.';
+    backupMsgEl.className = 'ver-note err';
+  }
+}
+
+function exportBackupFile() {
+  try {
+    const payload = getBackupPayload();
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `zihin_egzersizi_yedek_${getLocalDateKey(0)}.json`;
-    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-    backupMsgEl.textContent = 'Yedek dosyası indirildi.';
-  } catch (e) { backupMsgEl.textContent = 'Yedek oluşturulamadı.'; }
+    a.href = url;
+    a.download = `zihin_egzersizi_yedek_${getLocalDateKey(0)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    backupMsgEl.textContent = 'Dosya indirme denendi. Android uygulamada inmezse "Yedeği Kopyala"yı kullanın.';
+    backupMsgEl.className = 'ver-note ok';
+  } catch (e) {
+    backupMsgEl.textContent = 'Dosya oluşturulamadı; "Yedeği Kopyala"yı kullanın.';
+    backupMsgEl.className = 'ver-note err';
+  }
 }
 
-function importBackup(event) {
+function importBackupFile(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    try {
-      const parsed = JSON.parse(String(reader.result));
-      const next = parsed && parsed.data ? parsed.data : parsed;
-      if (!next || typeof next !== 'object' || !next.dailyLogs) { backupMsgEl.textContent = 'Geçersiz yedek dosyası.'; return; }
-      state = Object.assign(defaultState(), next);
-      if (state.pazarHistoryQueue.length > 1) state.pazarHistoryQueue = [state.pazarHistoryQueue[state.pazarHistoryQueue.length - 1]];
-      safeSave(); updateHeader(); openReport();
-      backupMsgEl.textContent = 'Yedek başarıyla yüklendi.';
-    } catch (e) { backupMsgEl.textContent = 'Dosya okunamadı.'; }
-    finally { event.target.value = ''; }
+    applyImportedJson(String(reader.result));
+    event.target.value = '';
   };
   reader.readAsText(file);
 }
